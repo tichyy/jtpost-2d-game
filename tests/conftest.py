@@ -1,5 +1,15 @@
 from contextlib import contextmanager
 
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def free_postcards(request, monkeypatch):
+    """Players start with no tintili, so outside the tests marked `tintili` (about
+    them) postcards cost nothing to send."""
+    if not request.node.get_closest_marker("tintili"):
+        monkeypatch.setattr("server.game.POSTCARD_COST", 0)
+
 
 @contextmanager
 def join(client, url, token, **kwargs):

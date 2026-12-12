@@ -29,6 +29,10 @@ SIDES = ("left", "right")
 # earns nothing.
 FETCH_PAY = 1
 FETCH_PAY_DISTANCE = 150
+# Packing a postcard into the backpack costs this many (with fewer, it can't be
+# packed); posting it in the partner's mailbox earns this many.
+POSTCARD_COST = 5
+DELIVERY_PAY = 20
 GALLERY_PAGE_SIZE = 12
 # Non-movement messages (interactions, reads, writes) per peer: sustained rate and burst.
 # The longest message a client sends, in characters; longer ends the connection.
@@ -643,6 +647,8 @@ class Game:
         if request_id and self.store.completed_write(owner, request_id, payload_hash):
             return acknowledgement
         self.writable(side)
+        if self.coins[side] < POSTCARD_COST:
+            raise ValueError(f"You need {POSTCARD_COST} tintili to send a postcard.")
         self.store.write(
             side,
             body.strip(),
@@ -655,7 +661,9 @@ class Game:
             owner=owner,
             request_id=request_id,
             payload_hash=payload_hash,
+            cost=POSTCARD_COST,
         )
+        self.coins[side] = self.store.coins(side)
         self.refresh_mail()
         return acknowledgement
 
@@ -694,7 +702,8 @@ class Game:
             return {"type": "compose", **self.store.last_address(side)}
         if action == "deliver":
             self.use_mailbox(partner)
-            self.store.deliver(side)
+            self.store.deliver(side, pay=DELIVERY_PAY)
+            self.coins[side] = self.store.coins(side)
             self.refresh_mail()
             for peer in self.peers.values():
                 peer.send({"type": "delivered", "sender": side, "recipient": partner})

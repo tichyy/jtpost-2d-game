@@ -143,12 +143,16 @@ class Store:
     def add_coins(self, side: str, amount: int) -> int:
         """Give (or, negative, take) tintili; returns how many the player has now."""
         with self.db:
-            return self.db.execute(
-                """INSERT INTO records (name, value) VALUES (?, ?)
-                   ON CONFLICT (name) DO UPDATE SET value = value + excluded.value
-                   RETURNING value""",
-                (f"coins_{side}", amount),
-            ).fetchone()["value"]
+            return self._add_coins(side, amount)
+
+    def _add_coins(self, side: str, amount: int) -> int:
+        """add_coins, inside a transaction already open."""
+        return self.db.execute(
+            """INSERT INTO records (name, value) VALUES (?, ?)
+               ON CONFLICT (name) DO UPDATE SET value = value + excluded.value
+               RETURNING value""",
+            (f"coins_{side}", amount),
+        ).fetchone()["value"]
 
     def completed_write(self, owner: str, request_id: str, payload_hash: str) -> bool:
         row = self.db.execute(
@@ -175,7 +179,9 @@ class Store:
         owner: str | None = None,
         request_id: str | None = None,
         payload_hash: str | None = None,
+        cost: int = 0,
     ) -> None:
+        """Pack a postcard into the backpack at `side`, paying `cost` tintili for it."""
         with self.db:
             if image_id:
                 image = self.db.execute(
@@ -209,6 +215,8 @@ class Store:
                 self.db.execute(
                     "UPDATE images SET expires_at = NULL WHERE id = ?", (image_id,)
                 )
+            if cost:
+                self._add_coins(side, -cost)
 
     def last_address(self, side: str) -> dict:
         """The To and From of the last postcard this home wrote, to start the next one."""
@@ -219,12 +227,15 @@ class Store:
         ).fetchone()
         return dict(row) if row else {"to": "", "from": ""}
 
-    def deliver(self, side: str) -> None:
+    def deliver(self, side: str, pay: int = 0) -> None:
+        """Post the card `side` carries, earning `pay` tintili if there was one."""
         with self.db:
-            self.db.execute(
+            delivered = self.db.execute(
                 f"UPDATE postcards SET delivered_at = CURRENT_TIMESTAMP WHERE {CARRIED}",
                 (side,),
-            )
+            ).rowcount
+            if delivered and pay:
+                self._add_coins(side, pay)
 
     def drop(self, side: str) -> None:
         """Discard the carried postcard and let photo cleanup remove its image.

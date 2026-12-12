@@ -141,7 +141,7 @@ def test_deferred_database_errors_do_not_escape_the_tick(game, monkeypatch):
     game.store.write("left", "Carried")
     game.refresh_mail()
 
-    def broken(side):
+    def broken(side, pay=0):
         raise sqlite3.OperationalError("database or disk is full")
 
     monkeypatch.setattr(game.store, "deliver", broken)

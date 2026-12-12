@@ -1,13 +1,18 @@
 """Tintili: each player's coins, kept in the database. The dog bringing a thrower
-their toy back from far enough earns them one."""
+their toy back from far enough earns them one; packing a postcard costs some, and
+posting it in the partner's mailbox earns more."""
 
 import pytest
 
 from conftest import connect, disconnect
-from server.game import FETCH_PAY_DISTANCE, Game
+from server.game import DELIVERY_PAY, FETCH_PAY_DISTANCE, POSTCARD_COST, WORLD, Game
 from server.store import Store
 
 DT = 1 / 60
+TOKEN = "t" * 32
+
+# Postcards cost what they do in the game (tests/conftest.py).
+pytestmark = pytest.mark.tintili
 
 
 @pytest.fixture
@@ -104,3 +109,68 @@ def test_coins_can_be_taken_as_well_as_given(store):
     assert store.add_coins("left", 10) == 10
     assert store.add_coins("left", -3) == 7
     assert store.coins("left") == 7 and store.coins("right") == 0
+
+
+def pack(game, side, **message):
+    """Write a postcard at the desk at `side`, packing it into the backpack: the
+    reply, a refusal included, as the client gets it."""
+    game.players[side].x = WORLD["desks"][side]
+    return game.respond(side, {"type": "write", "body": "Thinking of you.", **message}, TOKEN)
+
+
+def post(game, side):
+    game.players[side].x = WORLD["mailboxes"]["right" if side == "left" else "left"]
+    game.handle(side, {"type": "interact"})
+
+
+def test_packing_a_postcard_costs_five(game):
+    game.pay("left", POSTCARD_COST + 2)
+    assert pack(game, "left") == {"type": "written"}
+    assert game.mail["left"]["carrying"]
+    assert coins(game) == {"left": 2, "right": 0}
+
+
+def test_without_enough_it_is_not_packed(game):
+    game.pay("left", POSTCARD_COST - 1)
+    reply = pack(game, "left", requestId="a" * 32)
+    assert reply["type"] == "error" and reply["requestId"] == "a" * 32
+    assert reply["message"] == f"You need {POSTCARD_COST} tintili to send a postcard."
+    assert not game.mail["left"]["carrying"]
+    assert coins(game)["left"] == POSTCARD_COST - 1
+
+
+def test_posting_it_earns_twenty(game, store):
+    game.pay("right", POSTCARD_COST)
+    pack(game, "right")
+    post(game, "right")
+    assert not game.mail["right"]["carrying"]
+    assert coins(game) == {"left": 0, "right": DELIVERY_PAY}
+    assert coins(Game(store))["right"] == DELIVERY_PAY
+    # Nothing left in the backpack: the mailbox pays nothing more.
+    post(game, "right")
+    assert coins(game)["right"] == DELIVERY_PAY
+
+
+def test_a_retried_send_is_paid_for_once(game):
+    game.pay("left", POSTCARD_COST * 2)
+    message = {"requestId": "b" * 32}
+    assert pack(game, "left", **message) == {"type": "written", **message}
+    assert pack(game, "left", **message) == {"type": "written", **message}
+    assert coins(game)["left"] == POSTCARD_COST
+
+
+def test_dropping_a_packed_postcard_gives_nothing_back(game):
+    game.pay("left", POSTCARD_COST)
+    pack(game, "left")
+    game.handle("left", {"type": "drop"})
+    assert not game.mail["left"]["carrying"]
+    assert coins(game)["left"] == 0
+
+
+def test_a_postcard_that_fails_to_pack_costs_nothing(game):
+    game.pay("left", POSTCARD_COST)
+    # A photo that was never uploaded: the write fails inside the database.
+    reply = pack(game, "left", imageId="c" * 32)
+    assert reply["type"] == "error"
+    assert not game.mail["left"]["carrying"]
+    assert coins(game)["left"] == POSTCARD_COST
