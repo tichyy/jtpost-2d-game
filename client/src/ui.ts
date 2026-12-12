@@ -1,6 +1,7 @@
 import type { ClientMessage, Postcard, Side, Stamp } from './protocol';
 import type { Connection } from './connection';
 import { ChatUI } from './chat-ui';
+import { CoinTally, changeText } from './coin-tally';
 import { PhotoEditor } from './photo-editor';
 import { PostcardOutbox } from './postcard-outbox';
 import { GalleryPaging } from './gallery-paging';
@@ -20,6 +21,12 @@ interface LibraryPages {
   remove: (id: number, index: number) => boolean;
 }
 
+/** A change in tintili: the coin turns (two turns, style.css), and as it stops the
+    number takes the change in; after this rest the change fades away. */
+const COIN_REST_MS = 300;
+/** The two turns, timed here only where reduced motion leaves the coin still. */
+const COIN_SPIN_MS = 1440;
+
 export class UI {
   readonly gameplay: HTMLElement;
   readonly chat: ChatUI;
@@ -29,6 +36,12 @@ export class UI {
   private dropButton: HTMLButtonElement;
   private dropTimer?: number;
   private notice: HTMLElement;
+  /** The tintili counter, in the top corner on your own side. */
+  private coins: HTMLElement;
+  private coinTally = new CoinTally();
+  private coinRest?: number;
+  /** A change is showing and not yet in the number. */
+  private coinChanging = false;
   private toastTimer?: number;
   private toastAnimation?: Animation;
   private noticeWorldPosition?: { x: number; y: number };
@@ -77,6 +90,10 @@ export class UI {
     root.innerHTML = `
       <div id="notice" role="status" aria-live="polite"></div>
       <div id="gameplay">
+        <div id="coins" class="coins" role="status" hidden>
+          <span class="coin-art" aria-hidden="true"></span>
+          <span class="coin-amount"><span class="coin-count">0</span><span class="coin-change" hidden></span></span>
+        </div>
         <div class="bottom">
           <button id="interact" class="interaction" hidden></button>
           <button id="gallery" class="interaction" hidden>Received postcards</button>
@@ -102,6 +119,17 @@ export class UI {
     this.galleryButton = root.querySelector('#gallery')!;
     this.dropButton = root.querySelector('#drop')!;
     this.notice = root.querySelector('#notice')!;
+    this.coins = root.querySelector('#coins')!;
+    this.coins.querySelector('.coin-art')!.addEventListener('animationend', event => {
+      if ((event as AnimationEvent).animationName === 'coin-spin') this.coinStopped();
+    });
+    const change = this.coins.querySelector<HTMLElement>('.coin-change')!;
+    change.addEventListener('animationend', event => {
+      if (event.animationName !== 'coin-change-out') return;
+      change.hidden = true;
+      delete change.dataset.leaving;
+    });
+    this.setCoins(0, true);
     this.chat = new ChatUI(document.getElementById('game')!, send, () => this.events.dispatchEvent(new Event('capturechange')), usingTouch);
     root.append(this.panel);
     const chatButton = root.querySelector<HTMLButtonElement>('#chat-button')!;
@@ -391,8 +419,70 @@ export class UI {
     if (!usingTouch()) textarea.focus();
   }
 
+  /**
+   * How many tintili you have, from each state. A change shows beside the number
+   * while the coin turns ("12 +1"), then joins it. `fresh`: just connected, so
+   * the count is only set.
+   */
+  setCoins(amount: number, fresh: boolean): void {
+    if (this.coinTally.update(amount, fresh)) this.showCoinChange();
+    // Joining, or a change taken back before it joined: just the count, at once.
+    else if (fresh || (this.coinChanging && this.coinTally.change === 0)) this.resetCoins();
+  }
+
+  /** "12 +1", and the coin turns from the start (again, if it was turning). */
+  private showCoinChange(): void {
+    window.clearTimeout(this.coinRest);
+    this.coinChanging = true;
+    const change = this.coins.querySelector<HTMLElement>('.coin-change')!;
+    const art = this.coins.querySelector<HTMLElement>('.coin-art')!;
+    change.textContent = changeText(this.coinTally.change);
+    change.dataset.kind = this.coinTally.change > 0 ? 'gain' : 'cost';
+    delete change.dataset.leaving;
+    // Shown again, so its entrance plays again.
+    change.hidden = true;
+    this.coins.removeAttribute('data-spinning');
+    void change.offsetWidth;
+    change.hidden = false;
+    this.coins.toggleAttribute('data-spinning', true);
+    if (getComputedStyle(art).animationName === 'none') {
+      this.coinRest = window.setTimeout(() => this.coinStopped(), COIN_SPIN_MS);
+    }
+  }
+
+  /** The coin stops and the number takes the change in; then the change fades away. */
+  private coinStopped(): void {
+    this.coins.removeAttribute('data-spinning');
+    this.coinChanging = false;
+    this.coinTally.settle();
+    this.showCoins();
+    window.clearTimeout(this.coinRest);
+    this.coinRest = window.setTimeout(() => {
+      this.coins.querySelector<HTMLElement>('.coin-change')!.dataset.leaving = '';
+    }, COIN_REST_MS);
+  }
+
+  private resetCoins(): void {
+    window.clearTimeout(this.coinRest);
+    this.coinChanging = false;
+    this.coinTally.settle();
+    this.coins.removeAttribute('data-spinning');
+    const change = this.coins.querySelector<HTMLElement>('.coin-change')!;
+    change.hidden = true;
+    delete change.dataset.leaving;
+    this.showCoins();
+  }
+
+  private showCoins(): void {
+    const shown = this.coinTally.shown;
+    this.coins.querySelector('.coin-count')!.textContent = String(shown);
+    this.coins.setAttribute('aria-label', `${shown} tintili`);
+  }
+
   connected(side: Side): void {
     this.side = side;
+    this.coins.dataset.side = side;
+    this.coins.hidden = false;
     this.placed();
     this.chat.connected(side);
     this.outbox.resume(side);

@@ -40,6 +40,8 @@ export interface Player extends Motion {
   // Physics steps the server has applied to this player: the partner playback clock.
   step: number;
   connected: boolean;
+  // Tintili.
+  coins: number;
   carrying: boolean;
   unread: number;
 }

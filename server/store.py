@@ -135,6 +135,21 @@ class Store:
                 (streak,),
             )
 
+    def coins(self, side: str) -> int:
+        """How many tintili the player at `side` has."""
+        row = self.db.execute("SELECT value FROM records WHERE name = ?", (f"coins_{side}",)).fetchone()
+        return row["value"] if row else 0
+
+    def add_coins(self, side: str, amount: int) -> int:
+        """Give (or, negative, take) tintili; returns how many the player has now."""
+        with self.db:
+            return self.db.execute(
+                """INSERT INTO records (name, value) VALUES (?, ?)
+                   ON CONFLICT (name) DO UPDATE SET value = value + excluded.value
+                   RETURNING value""",
+                (f"coins_{side}", amount),
+            ).fetchone()["value"]
+
     def completed_write(self, owner: str, request_id: str, payload_hash: str) -> bool:
         row = self.db.execute(
             "SELECT payload_hash FROM postcards WHERE request_owner = ? AND request_id = ?",

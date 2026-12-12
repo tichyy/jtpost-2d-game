@@ -55,6 +55,52 @@ button:disabled { opacity: 0.6; cursor: var(--cursor-pointer); }
   opacity: 0;
 }
 #notice:empty { display: none; }
+/* Your tintili (ui.ts): the top corner on your own side, the coin on the outer edge.
+   coin.png holds 16px frames on a 3x3 grid; frames 1-6 are one turn (7 repeats 1).
+   The coin is drawn in the characters' pixels (viewport.ts sets --art-pixel), the
+   digits in one and a half of them (the font's pixel is a sixteenth of its size).
+   Shadows are one of the drawing's pixels deep. */
+.coins {
+  position: absolute; top: max(16px, env(safe-area-inset-top));
+  display: flex; align-items: center; gap: calc(3 * var(--art-pixel));
+  font-size: calc(24 * var(--art-pixel)); line-height: 1;
+  text-shadow: calc(1.5 * var(--art-pixel)) calc(1.5 * var(--art-pixel)) 0 #132d32;
+}
+/* The count and, while it changes, the change after it: "12 +1". No taller than the
+   coin, so the large digits don't push the row down the screen; the font draws its
+   digits a pixel below the middle of their line, so lift them one. */
+.coin-amount {
+  display: flex; gap: calc(3 * var(--art-pixel));
+  line-height: calc(2 / 3); position: relative; top: calc(-1.5 * var(--art-pixel));
+}
+/* It fades in, and once taken into the number fades away (ui.ts hides it at the end). */
+.coin-change { animation: coin-change-in 400ms ease-out; }
+.coin-change[data-leaving] { animation: coin-change-out 400ms ease-in forwards; }
+@keyframes coin-change-out { to { opacity: 0; } }
+.coin-change[data-kind="gain"] { color: #f7d64a; }
+.coin-change[data-kind="cost"] { color: #f08a6c; }
+@keyframes coin-change-in { from { opacity: 0; } }
+.coins[data-side="left"] { left: max(16px, env(safe-area-inset-left)); }
+.coins[data-side="right"] { right: max(16px, env(safe-area-inset-right)); flex-direction: row-reverse; }
+/* Still, on its first frame, until the count changes: then it turns twice. */
+.coin-art {
+  width: calc(16 * var(--art-pixel)); height: calc(16 * var(--art-pixel));
+  background: url('../../assets/ui/coin.png') 0 0 / 300% 300% no-repeat;
+  image-rendering: pixelated; filter: drop-shadow(var(--art-pixel) var(--art-pixel) 0 #132d32);
+}
+.coins[data-spinning] .coin-art { animation: coin-spin 720ms steps(1) 2; }
+@keyframes coin-spin {
+  0% { background-position: 0 0; }
+  16.667% { background-position: 50% 0; }
+  33.333% { background-position: 100% 0; }
+  50% { background-position: 0 50%; }
+  66.667% { background-position: 50% 50%; }
+  83.333% { background-position: 100% 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* The change's fades stay: they don't move. ui.ts times the still coin's turns. */
+  .coins[data-spinning] .coin-art { animation: none; }
+}
 /* Playing catch (rally-popups.ts): each popup sits at its place in the world; its text
    rises from there and fades. */
 .rally-popups { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }

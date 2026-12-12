@@ -106,6 +106,7 @@
           "moving": false,
           "ack": 0,
           "connected": true,
+          "coins": 0,
           "carrying": false,
           "unread": 0
         },
@@ -121,6 +122,7 @@
           "moving": false,
           "ack": 0,
           "connected": true,
+          "coins": 0,
           "carrying": false,
           "unread": 0
         }
@@ -170,6 +172,7 @@
           "moving": false,
           "ack": 0,
           "connected": true,
+          "coins": 0,
           "carrying": false,
           "unread": 0
         },
@@ -185,6 +188,7 @@
           "moving": false,
           "ack": 0,
           "connected": true,
+          "coins": 0,
           "carrying": false,
           "unread": 0
         }
