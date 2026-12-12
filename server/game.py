@@ -32,7 +32,7 @@ FETCH_PAY_DISTANCE = 150
 # Packing a postcard into the backpack costs this many (with fewer, it can't be
 # packed); posting it in the partner's mailbox earns this many.
 POSTCARD_COST = 5
-DELIVERY_PAY = 20
+DELIVERY_PAY = 10
 GALLERY_PAGE_SIZE = 12
 # Non-movement messages (interactions, reads, writes) per peer: sustained rate and burst.
 # The longest message a client sends, in characters; longer ends the connection.

@@ -139,7 +139,7 @@ def test_without_enough_it_is_not_packed(game):
     assert coins(game)["left"] == POSTCARD_COST - 1
 
 
-def test_posting_it_earns_twenty(game, store):
+def test_posting_it_earns_ten(game, store):
     game.pay("right", POSTCARD_COST)
     pack(game, "right")
     post(game, "right")

@@ -4,7 +4,7 @@ A 2-player world for writing postcards to each other and playing minigames.
 
 > Disclaimer: Most of the implementation is generated with Claude Code & Codex.  
 
-> This project also served as a bit of an exploration of agentic coding: I compared Claude Code, Codex and Gemini and tried different approaches based on the current "best practices" I've found. 
+> This project also served as a bit of an exploration of agentic coding: I compared Claude Code, Codex and Gemini models and tried different approaches based on the current "best practices" I've found. 
 
 ## Features
 
