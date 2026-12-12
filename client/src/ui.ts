@@ -26,6 +26,8 @@ interface LibraryPages {
 const COIN_REST_MS = 300;
 /** The two turns, timed here only where reduced motion leaves the coin still. */
 const COIN_SPIN_MS = 1440;
+/** How long an error in the postcard form shows before it fades away. */
+const FORM_ERROR_MS = 4000;
 
 export class UI {
   readonly gameplay: HTMLElement;
@@ -40,6 +42,7 @@ export class UI {
   private coins: HTMLElement;
   private coinTally = new CoinTally();
   private coinRest?: number;
+  private formErrorTimer?: number;
   /** A change is showing and not yet in the number. */
   private coinChanging = false;
   private toastTimer?: number;
@@ -89,11 +92,11 @@ export class UI {
     const root = document.querySelector<HTMLElement>('#interface')!;
     root.innerHTML = `
       <div id="notice" role="status" aria-live="polite"></div>
+      <div id="coins" class="coins" role="status" popover="manual">
+        <span class="coin-art" aria-hidden="true"></span>
+        <span class="coin-amount"><span class="coin-count">0</span><span class="coin-change" hidden></span></span>
+      </div>
       <div id="gameplay">
-        <div id="coins" class="coins" role="status" hidden>
-          <span class="coin-art" aria-hidden="true"></span>
-          <span class="coin-amount"><span class="coin-count">0</span><span class="coin-change" hidden></span></span>
-        </div>
         <div class="bottom">
           <button id="interact" class="interaction" hidden></button>
           <button id="gallery" class="interaction" hidden>Received postcards</button>
@@ -360,7 +363,6 @@ export class UI {
     this.trackInsertion(form);
     this.pinchToZoom(form);
     const pack = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
-    const reset = form.querySelector<HTMLButtonElement>('[type="reset"]')!;
     const preview = form.querySelector<HTMLElement>('.postcard-stamp')!;
     const update = () => {
       const selected = form.querySelector<HTMLInputElement>('[name="stamp"]:checked');
@@ -374,8 +376,9 @@ export class UI {
         preview.hidden = true;
         preview.style.backgroundImage = '';
       }
-      pack.disabled = this.submitting || !photo.ready || !textarea.value.trim() || !selected;
-      reset.disabled = this.submitting;
+      // Waiting for the server, the buttons look just as they did: a refusal ("You need
+      // 5 tintili...") must not make them blink. Their handlers ignore them meanwhile.
+      pack.disabled = !photo.ready || !textarea.value.trim() || !selected;
       for (const field of fields) field.readOnly = this.submitting;
       for (const input of form.querySelectorAll<HTMLInputElement>('[name="stamp"]')) input.disabled = this.submitting;
       photo.locked = this.submitting;
@@ -397,7 +400,7 @@ export class UI {
         title.style.fontSize = textarea.style.fontSize = '';
         for (const input of form.querySelectorAll<HTMLInputElement>('[name="stamp"]')) input.checked = false;
       }
-      form.querySelector('#form-error')!.textContent = '';
+      this.hideFormError();
       update();
     };
     form.onsubmit = event => {
@@ -482,7 +485,7 @@ export class UI {
   connected(side: Side): void {
     this.side = side;
     this.coins.dataset.side = side;
-    this.coins.hidden = false;
+    this.raiseCoins();
     this.placed();
     this.chat.connected(side);
     this.outbox.resume(side);
@@ -979,9 +982,28 @@ export class UI {
   private formError(text: string): void {
     // The compose dialog's update() recomputes its buttons, photo readiness included.
     this.updateCompose?.();
-    const error = this.panel.querySelector('#form-error');
-    if (this.panel.open && error) error.textContent = text;
-    else this.toast(text);
+    const error = this.panel.querySelector<HTMLElement>('#form-error');
+    if (!this.panel.open || !error) {
+      this.toast(text);
+      return;
+    }
+    // It fades in under the stamps, in a line kept free for it (style.css), and
+    // fades away again after a while.
+    error.textContent = text;
+    error.toggleAttribute('data-shown', true);
+    window.clearTimeout(this.formErrorTimer);
+    this.formErrorTimer = window.setTimeout(() => this.hideFormError(), FORM_ERROR_MS);
+  }
+
+  /** Fades the form's error away; its text goes once it has. */
+  private hideFormError(): void {
+    window.clearTimeout(this.formErrorTimer);
+    const error = this.panel.querySelector<HTMLElement>('#form-error');
+    if (!error?.hasAttribute('data-shown')) return;
+    error.removeAttribute('data-shown');
+    error.addEventListener('transitionend', () => {
+      if (!error.hasAttribute('data-shown')) error.textContent = '';
+    }, { once: true });
   }
 
   disconnected(): void {
@@ -1009,6 +1031,18 @@ export class UI {
     this.panel.dataset.kind = kind;
     this.panel.innerHTML = html;
     this.panel.showModal();
+    // Your tintili stay in sight over every postcard screen.
+    this.raiseCoins();
     this.syncGameplay();
+  }
+
+  /**
+   * Shows the counter, over everything: a popover, in the top layer like the
+   * dialogs, shown again after each one opens so it lies on top of it.
+   */
+  private raiseCoins(): void {
+    if (!this.coins.dataset.side) return;
+    if (this.coins.matches(':popover-open')) this.coins.hidePopover();
+    this.coins.showPopover();
   }
 }

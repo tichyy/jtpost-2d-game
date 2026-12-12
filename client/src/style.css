@@ -26,12 +26,12 @@ body:active, body:has(:active) {
 #game { position: fixed; inset: 0; touch-action: none; overflow: hidden; }
 /* The controls are HTML and would appear before the world: hold both back until
    the scene is built, then show them together. */
-:is(#game, #interface, #chat, dialog, dialog::backdrop) { transition: opacity 200ms ease-out; }
+:is(#game, #interface, #chat, dialog, dialog::backdrop, #coins) { transition: opacity 200ms ease-out; }
 body[data-loading] :is(#game, #interface, #chat) { opacity: 0; }
 /* Modal dialogs render in the top layer, which ancestor opacity doesn't reach, so
    hold them back directly; hidden also keeps them from being clicked or focused. */
-body[data-loading] :is(dialog, dialog::backdrop) { opacity: 0; visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { :is(#game, #interface, #chat, dialog, dialog::backdrop) { transition: none; } }
+body[data-loading] :is(dialog, dialog::backdrop, #coins) { opacity: 0; visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { :is(#game, #interface, #chat, dialog, dialog::backdrop, #coins) { transition: none; } }
 canvas { display: block; image-rendering: pixelated; }
 #interface, #chat {
   position: fixed; left: var(--viewport-left, 0px); top: var(--viewport-top, 0px);
@@ -60,8 +60,12 @@ button:disabled { opacity: 0.6; cursor: var(--cursor-pointer); }
    The coin is drawn in the characters' pixels (viewport.ts sets --art-pixel), the
    digits in one and a half of them (the font's pixel is a sixteenth of its size).
    Shadows are one of the drawing's pixels deep. */
+/* A popover (ui.ts), so it can lie over the postcard dialogs in the top layer: none of
+   a popover's own box, and placed in the visible viewport like #interface. */
 .coins {
-  position: absolute; top: max(16px, env(safe-area-inset-top));
+  position: fixed; inset: auto; margin: 0; padding: 0; border: 0; overflow: visible;
+  background: none; color: inherit; pointer-events: none;
+  top: calc(var(--viewport-top, 0px) + max(16px, env(safe-area-inset-top)));
   display: flex; align-items: center; gap: calc(3 * var(--art-pixel));
   font-size: calc(24 * var(--art-pixel)); line-height: 1;
   text-shadow: calc(1.5 * var(--art-pixel)) calc(1.5 * var(--art-pixel)) 0 #132d32;
@@ -80,8 +84,11 @@ button:disabled { opacity: 0.6; cursor: var(--cursor-pointer); }
 .coin-change[data-kind="gain"] { color: #f7d64a; }
 .coin-change[data-kind="cost"] { color: #f08a6c; }
 @keyframes coin-change-in { from { opacity: 0; } }
-.coins[data-side="left"] { left: max(16px, env(safe-area-inset-left)); }
-.coins[data-side="right"] { right: max(16px, env(safe-area-inset-right)); flex-direction: row-reverse; }
+.coins[data-side="left"] { left: calc(var(--viewport-left, 0px) + max(16px, env(safe-area-inset-left))); }
+.coins[data-side="right"] {
+  right: calc(100% - var(--viewport-left, 0px) - var(--viewport-width, 100vw) + max(16px, env(safe-area-inset-right)));
+  flex-direction: row-reverse;
+}
 /* Still, on its first frame, until the count changes: then it turns twice. */
 .coin-art {
   width: calc(16 * var(--art-pixel)); height: calc(16 * var(--art-pixel));
@@ -377,8 +384,13 @@ dialog[data-kind="compose"] .postcard-back :is(input, textarea)::placeholder {
 }
 .postcard-stamps input:is(:checked, :hover, :focus-visible) { opacity: 1; }
 .postcard-stamps input:disabled { cursor: var(--cursor-pointer); }
-#form-error { margin: 12px 0 0; color: #fff1d6; text-align: center; }
-#form-error:empty { display: none; }
+/* Its line is always kept, so an error showing never moves the centred card; it
+   fades in and out (ui.ts). */
+#form-error {
+  margin: 12px 0 0; min-height: 1em; color: #fff1d6; text-align: center;
+  opacity: 0; transition: opacity 300ms ease-out;
+}
+#form-error[data-shown] { opacity: 1; }
 
 /* Played by touch (input-mode.ts), not merely on a device with a touchscreen. */
 :root[data-touch] .touch-controls {
