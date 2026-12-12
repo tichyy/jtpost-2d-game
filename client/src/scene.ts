@@ -80,6 +80,7 @@ export class WorldScene extends Phaser.Scene {
     const own = this.players.find(player => player.side === this.connection.side);
     if (!own) return;
     const fresh = message.type === 'welcome';
+    this.ui.setCoins(own.coins, fresh);
     this.view.recordWorld(message.dog, message.toy, fresh);
     this.dogMood.observe(message.rally, message.toy, performance.now(), fresh);
     for (const event of this.rallyFeed.observe(message.rally, fresh)) {

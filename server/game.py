@@ -24,6 +24,15 @@ from .images import IMAGE_ID
 from .store import Store, session_owner
 
 SIDES = ("left", "right")
+# Tintili for a fetch: the dog dropping the toy at its thrower's feet, carried at
+# least this far (a third of the longest throw on flat ground): a toss at your feet
+# earns nothing.
+FETCH_PAY = 1
+FETCH_PAY_DISTANCE = 150
+# Packing a postcard into the backpack costs this many (with fewer, it can't be
+# packed); posting it in the partner's mailbox earns this many.
+POSTCARD_COST = 5
+DELIVERY_PAY = 20
 GALLERY_PAGE_SIZE = 12
 # Non-movement messages (interactions, reads, writes) per peer: sustained rate and burst.
 # The longest message a client sends, in characters; longer ends the connection.
@@ -207,6 +216,7 @@ class Game:
         self.dog = Dog.behind(WORLD, WORLD["desks"][DOG_OWNER], self.players[DOG_OWNER].facing)
         self.toy = Toy.at_start(WORLD)
         self.rally = Rally(best=store.best_streak())
+        self.coins = {side: store.coins(side) for side in SIDES}
         self.world_credit = 0.0
         self.mail = {side: store.summary(side) for side in SIDES}
         self.last_tick: float | None = None
@@ -233,6 +243,7 @@ class Game:
                     "moving": p.moving,
                     "ack": p.ack,
                     "connected": p.side in self.peers,
+                    "coins": self.coins[p.side],
                     **self.mail[p.side],
                 }
                 for p in self.players.values()
@@ -288,7 +299,9 @@ class Game:
                 owner.facing if owner.moving else 0,
                 DOG_OWNER in self.peers,
                 1 / WORLD["tickRate"],
-                Errand(self.toy, self.position, DOG_OWNER, self.rally.streak > 0),
+                Errand(
+                    self.toy, self.position, DOG_OWNER, self.rally.streak > 0, self.fetched
+                ),
             )
 
     async def run(self) -> None:
@@ -395,6 +408,14 @@ class Game:
             self.last_tick is not None
             and loop.time() - self.last_tick < HEALTHY_WITHIN
         )
+
+    def fetched(self, side: str, distance: float) -> None:
+        """The dog brought `side` their toy back from `distance` away: pay them if far."""
+        if distance >= FETCH_PAY_DISTANCE:
+            self.pay(side, FETCH_PAY)
+
+    def pay(self, side: str, amount: int) -> None:
+        self.coins[side] = self.store.add_coins(side, amount)
 
     def position(self, side: str) -> float | None:
         """Where a connected player is; None while they are away."""
@@ -626,6 +647,8 @@ class Game:
         if request_id and self.store.completed_write(owner, request_id, payload_hash):
             return acknowledgement
         self.writable(side)
+        if self.coins[side] < POSTCARD_COST:
+            raise ValueError(f"You need {POSTCARD_COST} tintili to send a postcard.")
         self.store.write(
             side,
             body.strip(),
@@ -638,7 +661,9 @@ class Game:
             owner=owner,
             request_id=request_id,
             payload_hash=payload_hash,
+            cost=POSTCARD_COST,
         )
+        self.coins[side] = self.store.coins(side)
         self.refresh_mail()
         return acknowledgement
 
@@ -677,7 +702,8 @@ class Game:
             return {"type": "compose", **self.store.last_address(side)}
         if action == "deliver":
             self.use_mailbox(partner)
-            self.store.deliver(side)
+            self.store.deliver(side, pay=DELIVERY_PAY)
+            self.coins[side] = self.store.coins(side)
             self.refresh_mail()
             for peer in self.peers.values():
                 peer.send({"type": "delivered", "sender": side, "recipient": partner})

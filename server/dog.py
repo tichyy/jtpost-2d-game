@@ -78,6 +78,9 @@ class Errand:
     owner: str
     # Whether the players are in a rally of catches (server/rally.py).
     rallying: bool = False
+    # Told when it drops the toy at the feet of the player who threw it, with how far
+    # it carried it: from where it picked it up to where they stand.
+    fetched: Callable[[str, float], None] = lambda side, distance: None
 
 
 @dataclass
@@ -111,6 +114,10 @@ class Dog:
     # Fetch: what it is doing, for whom, and its timers.
     mode: str = FOLLOW
     fetching_for: str | None = None
+    # Who threw it (fetching_for turns to its owner if they leave), and where it
+    # picked the toy up.
+    thrower: str | None = None
+    picked_up_at: float = 0
     chase_in: float = 0
     wait_left: float = 0
     # The flight (the step its toy was let go) it last leapt at, so once a pass.
@@ -164,7 +171,7 @@ class Dog:
     def fetch(self, thrower: str) -> None:
         """The toy was just thrown (or dropped) by `thrower`: go and get it."""
         self.mode = CHASE
-        self.fetching_for = thrower
+        self.fetching_for = self.thrower = thrower
         self.chase_in = REACTION_DELAY
         self.sitting = False
         self.crouch = 0
@@ -319,6 +326,7 @@ class Dog:
             reach = sorted((before, self.x + side * MOUTH))
             if facing == side and reach[0] - PICKUP <= toy.x <= reach[1] + PICKUP:
                 toy.grab(DOG)
+                self.picked_up_at = toy.x
                 self.mode = RETURN
             return toy.x
         if self.mode == PROWL:
@@ -344,6 +352,8 @@ class Dog:
             arrived = self.run_to(stop_at, dt)
             if arrived:
                 toy.let_go(DOG)
+                if self.fetching_for == self.thrower:
+                    errand.fetched(self.fetching_for, abs(player_x - self.picked_up_at))
                 self.mode = WAIT_MODE
                 self.wait_left = WAIT
                 self.sit_reaction = 0
@@ -451,7 +461,7 @@ class Dog:
 
     def stop_fetching(self) -> None:
         self.mode = FOLLOW
-        self.fetching_for = None
+        self.fetching_for = self.thrower = None
         self.greet_in = None
         self.waiting = self.following = self.sitting = False
         self.reaction = self.sit_reaction = 0
