@@ -12,21 +12,25 @@ import autumnSky from '../../assets/background/bg_Autumn/Layers/Sky.png';
 import autumnClouds from '../../assets/background/bg_Autumn/Layers/Clouds.png';
 import autumnBushes from '../../assets/background/bg_Autumn/Layers/Bushes.png';
 import autumnTrees from '../../assets/background/bg_Autumn/Layers/Trees.png';
+import autumnTreesFar from '../../assets/background/bg_Autumn/Layers/TreesFar.png';
 import autumnGround from '../../assets/background/bg_Autumn/Layers/Ground.png';
 import winterSky from '../../assets/background/bg_winter/Layers/Sky.png';
 import winterClouds from '../../assets/background/bg_winter/Layers/Clouds.png';
 import winterBushes from '../../assets/background/bg_winter/Layers/Bushes.png';
 import winterTrees from '../../assets/background/bg_winter/Layers/Trees.png';
+import winterTreesFar from '../../assets/background/bg_winter/Layers/TreesFar.png';
 import winterGround from '../../assets/background/bg_winter/Layers/Ground.png';
 import springSky from '../../assets/background/bg_spring/Layers/Sky.png';
 import springClouds from '../../assets/background/bg_spring/Layers/Clouds.png';
 import springBushes from '../../assets/background/bg_spring/Layers/Bushes.png';
 import springTrees from '../../assets/background/bg_spring/Layers/Trees.png';
+import springTreesFar from '../../assets/background/bg_spring/Layers/TreesFar.png';
 import springGround from '../../assets/background/bg_spring/Layers/Ground.png';
 import summerSky from '../../assets/background/bg_summer/Layers/Sky.png';
 import summerClouds from '../../assets/background/bg_summer/Layers/Clouds.png';
 import summerBushes from '../../assets/background/bg_summer/Layers/Bushes.png';
 import summerTrees from '../../assets/background/bg_summer/Layers/Trees.png';
+import summerTreesFar from '../../assets/background/bg_summer/Layers/TreesFar.png';
 import summerGround from '../../assets/background/bg_summer/Layers/Ground.png';
 import duck from '../../assets/duck/DuckSpriteSheet.png';
 import font from '../../assets/font.ttf';
@@ -39,13 +43,17 @@ import font from '../../assets/font.ttf';
 export const postcardArt = { back: postcardBack, front: postcardFront, blank: postcardBlank };
 export const stampArt: Record<Stamp, string> = { 1: stamp1, 2: stamp2, 3: stamp3 };
 export const cursorArt = { pointer: handPointer, hover: handHover, grab: handGrab };
-/** Each season's scenery, in layers from the back. All of it is small enough to inline. */
-export type SceneryLayer = 'Sky' | 'Clouds' | 'Bushes' | 'Trees' | 'Ground';
+/**
+ * Each season's scenery, in layers from the back. All of it is small enough to inline.
+ * TreesFar is Trees shaded darker (scripts/shade_trees.py) for the background, so
+ * the foreground trees cut from Trees stand out in front of it.
+ */
+export type SceneryLayer = 'Sky' | 'Clouds' | 'Bushes' | 'TreesFar' | 'Trees' | 'Ground';
 export const seasonArt: Record<Season, Record<SceneryLayer, string>> = {
-  autumn: { Sky: autumnSky, Clouds: autumnClouds, Bushes: autumnBushes, Trees: autumnTrees, Ground: autumnGround },
-  winter: { Sky: winterSky, Clouds: winterClouds, Bushes: winterBushes, Trees: winterTrees, Ground: winterGround },
-  spring: { Sky: springSky, Clouds: springClouds, Bushes: springBushes, Trees: springTrees, Ground: springGround },
-  summer: { Sky: summerSky, Clouds: summerClouds, Bushes: summerBushes, Trees: summerTrees, Ground: summerGround },
+  autumn: { Sky: autumnSky, Clouds: autumnClouds, Bushes: autumnBushes, TreesFar: autumnTreesFar, Trees: autumnTrees, Ground: autumnGround },
+  winter: { Sky: winterSky, Clouds: winterClouds, Bushes: winterBushes, TreesFar: winterTreesFar, Trees: winterTrees, Ground: winterGround },
+  spring: { Sky: springSky, Clouds: springClouds, Bushes: springBushes, TreesFar: springTreesFar, Trees: springTrees, Ground: springGround },
+  summer: { Sky: summerSky, Clouds: summerClouds, Bushes: summerBushes, TreesFar: summerTreesFar, Trees: summerTrees, Ground: summerGround },
 };
 /** 22 frames of 32x32: sitting (0-12), taking off (13-16), flying (17-21). */
 export const duckArt = duck;

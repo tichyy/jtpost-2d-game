@@ -172,7 +172,7 @@ export class WorldView {
     const texture = (layer: SceneryLayer) => `${layer}-${season}`;
     const sky = this.scene.add.image(0, 0, texture('Sky')).setOrigin(0).setDepth(-4);
     const layers: Scenery['layers'] = [];
-    for (const [name, speed, drift, depth] of [['Clouds', 0.15, 4, -3], ['Bushes', 0.4, 0, -2], ['Trees', 0.7, 0, -1]] as const) {
+    for (const [name, speed, drift, depth] of [['Clouds', 0.15, 4, -3], ['Bushes', 0.4, 0, -2], ['TreesFar', 0.7, 0, -1]] as const) {
       const layer = createRepeatingLayer(this.scene, { texture: texture(name), y: -477, depth, mirror: name === 'Bushes' });
       layers.push({ layer, speed, drift });
     }
