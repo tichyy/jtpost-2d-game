@@ -215,9 +215,9 @@ dialog[data-kind="postcard"] {
 }
 .postcard-editor { position: relative; margin: 0; -webkit-tap-highlight-color: transparent; }
 .postcard-stage { position: relative; aspect-ratio: 106 / 83; overflow: hidden; }
-dialog[data-kind="postcard"] .postcard-editor[data-side="front"]:not(.has-card):has(.postcard-photo[aria-busy="true"]) .postcard-stage {
-  visibility: hidden;
-}
+/* A received card shows whole, its buttons with it, once its first postcard (and
+   that postcard's photo) has loaded. */
+dialog[data-kind="postcard"] .postcard-editor:not(.has-card) { visibility: hidden; }
 /* Crop the shared 128px artwork canvas to the postcard and buttons. */
 .postcard-art {
   position: absolute; z-index: 1; width: 120.7547%; height: auto; left: -15.0943%; top: -8.4337%;
