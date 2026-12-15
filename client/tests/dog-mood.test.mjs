@@ -53,3 +53,25 @@ test('a new catch hushes the hehe, and joining shows nothing that came before', 
   late.observe(rally(0, ended(5, 3)), dog, 50);
   assert.equal(late.says(50), null);
 });
+
+test('made to give its toy up, it says grrr for a moment', () => {
+  const mood = new DogMood();
+  mood.observe(rally(0), dog, 0, false, { grumbles: 0 });
+  assert.equal(mood.says(0), null);
+  mood.observe(rally(0), free, 1000, false, { grumbles: 1 });
+  assert.equal(mood.says(1000), 'grrr');
+  assert.equal(mood.says(2400), 'grrr');
+  assert.equal(mood.says(2600), null);
+  // Only when it goes up: the same count again says nothing.
+  mood.observe(rally(0), free, 3000, false, { grumbles: 1 });
+  assert.equal(mood.says(3000), null);
+});
+
+test('joining, an old grumble is not said again', () => {
+  const mood = new DogMood();
+  mood.observe(rally(0), free, 0, true, { grumbles: 4 });
+  mood.observe(rally(0), free, 50, false, { grumbles: 4 });
+  assert.equal(mood.says(50), null);
+  mood.observe(rally(0), free, 100, false, { grumbles: 5 });
+  assert.equal(mood.says(100), 'grrr');
+});

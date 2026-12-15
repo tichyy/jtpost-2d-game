@@ -56,6 +56,8 @@ export interface Dog {
   fetching: boolean;
   // Its speed against a player's: its stride quickens with it.
   pace: number;
+  // Times it has had to give its toy up when time ran out: it grumbles each time.
+  grumbles: number;
   moving: boolean;
   sitting: boolean;
   flipX: boolean;
@@ -83,7 +85,8 @@ export interface Duck {
   // Height above the ground: negative is up.
   y: number;
   // Sitting on a tree, taking off, flying, landing, or gone (scared off).
-  pose: 'sit' | 'takeoff' | 'fly' | 'land' | 'away';
+  // walk: sitting, but waddling a step or two along the top of its tree.
+  pose: 'sit' | 'walk' | 'takeoff' | 'fly' | 'land' | 'away';
   // Its art faces left: flipped, it faces right.
   flipX: boolean;
   step: number;

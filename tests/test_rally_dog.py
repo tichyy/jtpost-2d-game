@@ -119,7 +119,11 @@ def test_a_dropped_pass_is_its_own(game):
     pass_to(game, "left", "right")
     run(game, 60)
     toss(game, "right")
-    run(game, 10 * 60)
+    # Fetched and brought back: it sits by the toy it dropped.
+    for _ in range(10 * 60):
+        if game.dog.mode == "wait":
+            break
+        game.step(DT)
     assert game.rally.streak == 0
     assert game.dog.mode == "wait"
     assert abs(game.toy.x - game.players["right"].x) < 60

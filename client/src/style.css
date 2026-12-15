@@ -187,16 +187,11 @@ dialog {
   background: #f8ecd4; color: #513e35; box-shadow: 7px 7px 0 #312f3066;
 }
 dialog::backdrop { cursor: var(--cursor-pointer); background: #122e3f80; }
-.eyebrow { margin: 0 0 calc(14px * var(--ui-scale)); letter-spacing: var(--font-pixel); color: #98704b; }
-h1 { font-weight: 400; font-size: calc(24 * var(--font-pixel)); margin: 0 0 calc(18px * var(--ui-scale)); }
 dialog p { line-height: 1; }
 dialog button {
   padding: calc(11px * var(--ui-scale)) calc(14px * var(--ui-scale)); border: 1px solid #8e6247; background: #77503c; color: #fff3dc;
   box-shadow: 0 2px 0 #573b2d;
 }
-.home-choices { display: flex; gap: calc(12px * var(--ui-scale)); margin-top: calc(25px * var(--ui-scale)); }
-.home-choices button { flex: 1; }
-.small { color: #947862; }
 dialog:is([data-kind="compose"], [data-kind="postcard"]) {
   width: min(636px, calc(var(--viewport-width, 100vw) - 32px));
   max-width: none; max-height: none; padding: 0; border: 0;
@@ -373,7 +368,7 @@ dialog[data-kind="compose"] .postcard-back :is(input, textarea)::placeholder {
   left: 45.2830%; background-image: url('../../assets/ui/button_right1.png'); background-position: 56.1404% 82.3009%;
 }
 /* The pixel font is 16 font pixels to the em. */
-:is(.interaction, .home-choices button) {
+.interaction {
   padding: calc(8px * var(--ui-scale)) calc(12px * var(--ui-scale)); border: 0; background: none; box-shadow: none; color: inherit;
   font-size: calc(16 * var(--font-pixel)); line-height: 1;
 }
@@ -444,11 +439,8 @@ dialog[data-kind="compose"] .postcard-back :is(input, textarea)::placeholder {
 
 @media (max-width: 600px) {
   dialog { padding: calc(22px * var(--ui-scale)); }
-  h1 { font-size: calc(16 * var(--font-pixel)); }
 }
 
 @media (max-height: 440px) {
   dialog { padding: calc(18px * var(--ui-scale)) calc(24px * var(--ui-scale)); }
-  dialog .eyebrow { margin-bottom: calc(8px * var(--ui-scale)); }
-  h1 { font-size: calc(16 * var(--font-pixel)); margin-bottom: calc(10px * var(--ui-scale)); }
 }

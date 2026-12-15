@@ -122,6 +122,30 @@
         font-family: 'GameFont', monospace; font-size: calc(16 * var(--font-pixel, 2px));
         line-height: 1.25; text-align: center; color: #fff1d6; text-shadow: 2px 2px 0 #132d32;
       }
+      /* Played out, the screen stays in the page, hidden, for coming back to (ui.ts). */
+      #loader[hidden] { display: none; }
+      /* Back over the world: it fades in, and the dog sits with something to say and a
+         button to press (ui.ts), so the pointer works here. */
+      #loader[data-returning] { animation: loader-in 300ms ease-out; }
+      #loader[data-away] { pointer-events: auto; }
+      #loader[data-away] .dog { animation: dog-sit 750ms step-end infinite; }
+      @keyframes dog-sit {
+        0% { background-image: var(--dog-sit-1); }
+        50% { background-image: var(--dog-sit-2); }
+        100% { background-image: var(--dog-sit-1); }
+      }
+      #loader .say {
+        position: absolute; width: max-content; max-width: calc(50vw - 48px);
+        padding: 20px 28px; isolation: isolate; color: #222; line-height: 1;
+        font-family: 'GameFont', monospace; font-size: calc(16 * var(--font-pixel, 2px));
+      }
+      #loader .say canvas { position: absolute; left: 0; top: 0; z-index: -1; }
+      #loader .play {
+        position: absolute; left: 50%; top: calc(50% + 80px); transform: translateX(-50%);
+        padding: 8px 12px; border: 0; background: none; color: #fff1d6;
+        font: inherit; font-family: 'GameFont', monospace; font-size: calc(16 * var(--font-pixel, 2px));
+        line-height: 1; text-shadow: 2px 2px 0 #132d32; cursor: var(--cursor-hover, pointer);
+      }
       /* No reduced-motion version: the dog is small, runs in place and is gone in
          seconds, and a still dog looked like the page had hung. */
     </style>

@@ -10,7 +10,7 @@ A 2-player world for writing postcards to each other and playing minigames.
 
 This 2D pixel-art game is a simple world for 2 players. Each player has a home where they can write a postcard and carry it to the other player's mailbox.
 
-The features include sending/receiving postcards, attaching photos to postcards, playing fetch with the dog, playing catch with the dog toy, real-time chat, earning coins and scaring the duck off its tree (say "ksa") to change the season.
+The features include sending/receiving postcards, attaching photos to postcards, playing fetch with the dog, playing catch with the dog toy, real-time chat, earning coins and scaring the duck off its tree to change the season.
 
 The game works both on desktop and phones.
 
@@ -37,7 +37,6 @@ docker compose up --build
 ```
 
 Open <http://localhost:8000> and sign in with one passphrase.  
-> Tip: Use a private window to play the other side.
 
 ## Development
 

@@ -6,7 +6,7 @@ from random import Random
 import pytest
 
 from conftest import connect
-from server.duck import AWAY, ENTER_HEIGHT, GONE_HEIGHT, LAND, SCARE_DISTANCE, STAY, TAKEOFF, Duck, eased, scares
+from server.duck import AWAY, ENTER_HEIGHT, GONE_HEIGHT, LAND, SCARE_DISTANCE, STAY, TAKEOFF, WANDER, Duck, eased, scares
 from server.game import WORLD, Game
 from server.store import Store
 
@@ -90,18 +90,79 @@ def test_scared_it_flies_up_off_the_screen_and_is_away_a_minute():
     assert d.pose == "takeoff"
     run_until(d, lambda: d.pose == "away")
     assert d.y == GONE_HEIGHT
-    # Away at a slant, the way it faced: not straight up.
-    assert 300 < abs(d.x - x) < 1000
+    # Away at a slant, away from whoever said it (to its right): not straight up.
+    assert 300 < x - d.x < 1000
     run(d, AWAY - 1)
     assert d.pose == "away"
     run(d, 1.1)
     # Back in from one end of the world, high in the sky, heading for a tree.
     assert d.pose == "fly"
     assert d.x < 0 or d.x > WORLD["width"]
-    assert d.y == pytest.approx(ENTER_HEIGHT, abs=5)
+    assert d.y == pytest.approx(ENTER_HEIGHT, abs=10)  # A tenth of a second up its arc.
     assert d.flip_x == (d.x < 0)
     run_until(d, lambda: d.pose == "sit")
     assert on_perch(d)
+
+
+@pytest.mark.parametrize("seed", range(6))
+@pytest.mark.parametrize("side", [-1, 1])
+def test_scared_it_flies_off_away_from_whoever_said_it(seed, side):
+    d = duck(seed)
+    run(d, 5)  # Whichever way it happens to face, and wherever it stands on the tree.
+    x = TREES[d.tree]["x"]
+    assert d.scare(x + side * SCARE_DISTANCE / 2)
+    assert d.flip_x == (side < 0)  # Its art faces left.
+    start = d.x
+    run_until(d, lambda: d.pose == "away")
+    assert (d.x - start) * side < -300
+
+
+def test_said_right_under_it_it_still_flies_off_one_way_or_the_other():
+    ways = set()
+    for seed in range(20):
+        d = duck(seed)
+        d.scare(d.x)
+        start = d.x
+        run_until(d, lambda: d.pose == "away")
+        ways.add(d.x > start)
+    assert ways == {True, False}
+
+
+def test_sitting_it_walks_a_little_this_way_and_that_on_its_tree():
+    d = duck()
+    run_until(d, lambda: d.pose == "sit")
+    tree = TREES[d.tree]
+    places, walking = set(), 0
+    while d.pose == "sit":
+        before = d.x
+        d.update(DT)
+        if d.pose != "sit":
+            break
+        # Only along the flat of the top, never up or down.
+        assert abs(d.x - tree["x"]) <= WANDER and d.y == tree["perch"]
+        snapshot = d.snapshot()
+        if d.x != before:
+            walking += 1
+            assert snapshot["pose"] == "walk"
+            assert snapshot["flipX"] == (d.x > before)  # Facing where it walks.
+            assert abs(d.x - before) < 1  # A slow waddle.
+        else:
+            assert snapshot["pose"] == "sit"
+        places.add(round(d.x - tree["x"]))
+    # Now and then, not all the time, and to both sides.
+    assert 0 < walking * DT < 20
+    assert min(places) < 0 < max(places)
+
+
+def test_it_takes_off_from_wherever_it_walked_to():
+    d = duck()
+    run_until(d, lambda: d.walking, STAY[1])
+    run_until(d, lambda: not d.walking)
+    stood = d.x
+    assert stood != TREES[d.tree]["x"]
+    d.timer = 0
+    d.update(DT)
+    assert d.pose == "takeoff" and d.flight.start[0] == stood
 
 
 def test_coming_back_it_uses_both_ends():
@@ -163,6 +224,7 @@ def test_both_players_see_the_same_duck_moving_with_the_game(tmp_path):
 @pytest.mark.parametrize("line", [
     "ksa", "KSA", "kšááá", "ksaaa", "kssssssssssa", "kkksaaa", "ksa!!!", "KŠÁÁÁ!!!",
     "hey ksa", "ksa lol", "ksaksa", "ksa ksa", "...ksa?", "no, ksa!", "kša", "kśá",
+    "shoo", "SHOO!", "shooooo", "sshhoo", "shooshoo", "shoo shoo", "go away, shoo!", "shöö",
 ])
 def test_these_say_ksa(line):
     assert scares(line)
@@ -171,6 +233,7 @@ def test_these_say_ksa(line):
 @pytest.mark.parametrize("line", [
     "", "!!!", "kšandy", "vaksa", "ksas", "ks sa", "k sa", "sa", "kaa", "ka", "ks",
     "kas", "ska", "hey", "kksk", "kasa",
+    "sho", "shoot", "shoes", "shoos", "hoo", "shh", "s hoo", "ashoo",
 ])
 def test_these_do_not(line):
     assert not scares(line)
@@ -265,7 +328,8 @@ def test_scared_off_it_gathers_speed_as_it_climbs():
     d.scare(TREES[d.tree]["x"])
     run_until(d, lambda: d.pose == "fly")
     flight = speeds(d)
-    assert flight[1] < flight[-1] / 2
+    # Against the last whole step: the very last is cut short where the flight ends.
+    assert flight[1] < flight[-2] / 2
 
 
 def test_flying_back_in_it_slows_to_land():

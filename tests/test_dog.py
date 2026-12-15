@@ -137,7 +137,7 @@ def test_snapshot_counts_steps_for_playback():
         update(dog, 300, 0)
     assert dog.snapshot()["step"] == 3
     assert set(dog.snapshot()) == {
-        "x", "y", "jumpFrame", "moving", "sitting", "flipX", "fetching", "pace", "step"
+        "x", "y", "jumpFrame", "moving", "sitting", "flipX", "fetching", "pace", "grumbles", "step"
     }
 
 
@@ -295,3 +295,15 @@ def test_it_drops_faster_than_it_rose():
         update(dog, 300, 0)
     expected = (RISE_GRAVITY / FALL_GRAVITY) ** 0.5
     assert falling / rising == pytest.approx(expected, rel=0.15)
+
+
+def test_its_owner_turning_back_to_it_and_standing_there_it_stays_sitting(game):
+    connect(game, "left")
+    walk(game, "left", 1, 240)
+    # A step back towards it, then they stand: it sits, and stays sitting.
+    walk(game, "left", -1, 6)
+    walk(game, "left", 0, 120)
+    before = game.dog.x
+    assert game.dog.sitting
+    walk(game, "left", 0, 120)
+    assert game.dog.sitting and game.dog.x == before
