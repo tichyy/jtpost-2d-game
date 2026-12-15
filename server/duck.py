@@ -1,7 +1,7 @@
 """The duck, simulated once here so both players see the same one.
 
 It sits on one of the foreground trees, waddling a step or two along the top now and
-then, and every so often flies over to another. Saying "ksa" near its tree scares
+then, and every so often flies over to another. Saying "ksa" (or "shoo") near its tree scares
 it: it climbs away off the top of the screen, away from whoever said it, stays away
 a minute, then flies in from one end of the world and lands on a tree.
 Like a bird, it gathers speed leaving a tree and slows down coming in to land.
@@ -49,13 +49,14 @@ WANDER = 15
 SCARE_DISTANCE = 200
 
 # A word is a run of letters; "ksa" is one or more k, s and a, in that order, as
-# often as you like ("ksaksa").
+# often as you like ("ksaksa"), and its English "shoo" one or more s and h and two
+# or more o ("shoooo", "shooshoo").
 WORD = re.compile(r"[^\W\d_]+")
-KSA = re.compile(r"(?:k+s+a+)+")
+KSA = re.compile(r"(?:k+s+a+)+|(?:s+h+o{2,})+")
 
 
 def scares(text: str) -> bool:
-    """Whether a chat line says "ksa": any word of it, ignoring case and accents."""
+    """Whether a chat line says "ksa" or "shoo": any word of it, ignoring case and accents."""
     plain = "".join(
         character
         for character in unicodedata.normalize("NFD", text.casefold())

@@ -224,6 +224,7 @@ def test_both_players_see_the_same_duck_moving_with_the_game(tmp_path):
 @pytest.mark.parametrize("line", [
     "ksa", "KSA", "kšááá", "ksaaa", "kssssssssssa", "kkksaaa", "ksa!!!", "KŠÁÁÁ!!!",
     "hey ksa", "ksa lol", "ksaksa", "ksa ksa", "...ksa?", "no, ksa!", "kša", "kśá",
+    "shoo", "SHOO!", "shooooo", "sshhoo", "shooshoo", "shoo shoo", "go away, shoo!", "shöö",
 ])
 def test_these_say_ksa(line):
     assert scares(line)
@@ -232,6 +233,7 @@ def test_these_say_ksa(line):
 @pytest.mark.parametrize("line", [
     "", "!!!", "kšandy", "vaksa", "ksas", "ks sa", "k sa", "sa", "kaa", "ka", "ks",
     "kas", "ska", "hey", "kksk", "kasa",
+    "sho", "shoot", "shoes", "shoos", "hoo", "shh", "s hoo", "ashoo",
 ])
 def test_these_do_not(line):
     assert not scares(line)
