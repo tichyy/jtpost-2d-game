@@ -3,7 +3,7 @@
 import pytest
 
 from conftest import connect, disconnect
-from server.dog import DROP_DISTANCE, FETCH_SPEED, MOUTH, WAIT
+from server.dog import DROP_DISTANCE, FETCH_SPEED, FOLLOW_DISTANCE, MOUTH, WAIT
 from server.game import WORLD, Game
 from server.store import Store
 from server.toy import HELD_FRAME, Toy
@@ -296,3 +296,30 @@ def test_a_greeting_due_when_a_fetch_starts_is_not_saved_for_later(game):
     for _ in range(60):
         game.step(DT)
         assert game.dog.jump_frame == 0
+
+
+def test_after_fetching_for_the_other_player_it_comes_back_to_its_still_owner(game):
+    left, right = game.players["left"], game.players["right"]
+    throw(game, "right", right.x + 20, vx=300)
+    run_until(game, lambda: game.dog.mode == "wait")
+    game.dog.wait_left = 0
+    # Its owner never moves, yet it trots back over and stops behind them.
+    run_until(game, lambda: not game.dog.fetching)
+    run(game, 10 * 60)
+    assert game.dog.x - left.x == pytest.approx(FOLLOW_DISTANCE, abs=1)
+
+
+def test_its_owner_walking_off_while_it_waits_is_followed_once_it_is_done(game):
+    left = game.players["left"]
+    throw(game, "left", left.x + 20, vx=300)
+    run_until(game, lambda: game.dog.mode == "wait")
+    # The owner heads off the other way, then stands still.
+    for _ in range(90):
+        left.x -= WORLD["speed"] * DT
+        left.facing, left.moving = -1, True
+        game.step(DT)
+    left.moving = False
+    game.dog.wait_left = 0
+    run_until(game, lambda: not game.dog.fetching)
+    run(game, 10 * 60)
+    assert game.dog.x - left.x == pytest.approx(FOLLOW_DISTANCE, abs=1)
