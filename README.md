@@ -10,7 +10,7 @@ A 2-player world for writing postcards to each other and playing minigames.
 
 This 2D pixel-art game is a simple world for 2 players. Each player has a home where they can write a postcard and carry it to the other player's mailbox.
 
-The features include sending/receiving postcards, attaching photos to postcards, playing fetch with the dog, playing catch with the dog toy and a real-time chat.
+The features include sending/receiving postcards, attaching photos to postcards, playing fetch with the dog, playing catch with the dog toy, real-time chat and earning coins.
 
 The game works both on desktop and phones.
 
@@ -23,14 +23,14 @@ flowchart LR
     S --> D[(Postcards & photos)]
 ```
 
-The game runs in the browser with Phaser, and a FastAPI server keeps both players in sync over WebSockets. Postcards are saved in SQLite, and photos are stored as files on disk.
+The game runs in the browser with Phaser, and a FastAPI server keeps both players in sync over WebSockets. Postcard text and coins are saved in SQLite, and photos are stored as files on disk.
 
 ## Quick start
 
 Prerequisities: [Docker](https://docs.docker.com/get-docker/)
 
 ```sh
-git clone git@github.com:tichyy/letters-apart.git && cd letters-apart
+git clone git@github.com:tichyy/jtpost-2d-game.git && cd jtpost-2d-game
 cp .env.example .env
 
 docker compose up --build

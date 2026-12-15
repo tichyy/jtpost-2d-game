@@ -1,5 +1,5 @@
 [project]
-name = "letters-apart"
+name = "jtpost-2d-game"
 version = "0.1.0"
 requires-python = ">=3.15"
 dependencies = [

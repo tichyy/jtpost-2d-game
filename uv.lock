@@ -195,7 +195,7 @@ wheels = [
 ]
 
 [[package]]
-name = "letters-apart"
+name = "jtpost-2d-game"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
