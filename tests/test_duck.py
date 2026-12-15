@@ -6,7 +6,7 @@ from random import Random
 import pytest
 
 from conftest import connect
-from server.duck import AWAY, ENTER_HEIGHT, GONE_HEIGHT, SCARE_DISTANCE, STAY, TAKEOFF, Duck, scares
+from server.duck import AWAY, ENTER_HEIGHT, GONE_HEIGHT, LAND, SCARE_DISTANCE, STAY, TAKEOFF, Duck, eased, scares
 from server.game import WORLD, Game
 from server.store import Store
 
@@ -56,7 +56,7 @@ def test_it_sits_a_while_then_flies_to_another_tree():
     assert d.flip_x == (TREES[d.tree]["x"] > start)
     run_until(d, lambda: d.pose == "land")
     assert on_perch(d)
-    run_until(d, lambda: d.pose == "sit", TAKEOFF + 1)
+    run_until(d, lambda: d.pose == "sit", LAND + 1)
     assert on_perch(d)
 
 
@@ -90,7 +90,8 @@ def test_scared_it_flies_up_off_the_screen_and_is_away_a_minute():
     assert d.pose == "takeoff"
     run_until(d, lambda: d.pose == "away")
     assert d.y == GONE_HEIGHT
-    assert abs(d.x - x) < 200
+    # Away at a slant, the way it faced: not straight up.
+    assert 300 < abs(d.x - x) < 1000
     run(d, AWAY - 1)
     assert d.pose == "away"
     run(d, 1.1)
@@ -230,3 +231,46 @@ def test_ksa_still_shows_as_a_chat_line(tmp_path):
         assert [m["line"]["text"] for m in sent if m["type"] == "said"] == ["ksa!"]
     finally:
         store.close()
+
+
+@pytest.mark.parametrize("takes_off, lands", [(False, False), (True, False), (False, True), (True, True)])
+def test_a_flight_starts_and_ends_where_it_should_and_never_turns_back(takes_off, lands):
+    points = [eased(i / 100, takes_off, lands) for i in range(101)]
+    assert points[0] == 0 and points[-1] == pytest.approx(1)
+    assert all(b > a for a, b in zip(points, points[1:]))
+
+
+def speeds(d):
+    """How fast it goes, each step of the flight it is on (world units a second)."""
+    out, last = [], (d.x, d.y)
+    while d.pose == "fly":
+        d.update(DT)
+        out.append(((d.x - last[0]) ** 2 + (d.y - last[1]) ** 2) ** 0.5 / DT)
+        last = (d.x, d.y)
+    return out
+
+
+def test_between_trees_it_gathers_speed_then_slows_to_land():
+    d = duck()
+    run_until(d, lambda: d.pose == "fly", STAY[1] + 1)
+    flight = speeds(d)
+    top = max(flight)
+    assert flight[1] < top / 2 and flight[-1] < top / 2
+    # But it springs off, and lands, still moving.
+    assert flight[1] > 0 and flight[-1] > 0
+
+
+def test_scared_off_it_gathers_speed_as_it_climbs():
+    d = duck()
+    d.scare(TREES[d.tree]["x"])
+    run_until(d, lambda: d.pose == "fly")
+    flight = speeds(d)
+    assert flight[1] < flight[-1] / 2
+
+
+def test_flying_back_in_it_slows_to_land():
+    d = duck()
+    d.scare(TREES[d.tree]["x"])
+    run_until(d, lambda: d.pose == "fly" and not d.leaving)
+    flight = speeds(d)
+    assert flight[-1] < flight[1] / 2

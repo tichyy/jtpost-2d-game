@@ -1,8 +1,9 @@
 """The duck, simulated once here so both players see the same one.
 
 It sits on one of the foreground trees and now and then flies over to another.
-Saying "ksa" near its tree scares it: it flies straight up off the screen, stays
-away a minute, then flies in from one end of the world and lands on a tree.
+Saying "ksa" near its tree scares it: it climbs away off the top of the screen,
+stays away a minute, then flies in from one end of the world and lands on a tree.
+Like a bird, it gathers speed leaving a tree and slows down coming in to land.
 """
 
 import math
@@ -15,8 +16,9 @@ from random import Random
 STAY = (45.0, 120.0)
 # Seconds it is gone after it was scared off.
 AWAY = 60.0
-# Its takeoff art, played forward to take off and backward to land, in seconds.
-TAKEOFF = 0.4
+# Seconds it crouches before it springs off a tree, and folds its wings landing.
+TAKEOFF = 0.25
+LAND = 0.25
 # World units a second.
 FLY_SPEED = 180
 LEAVE_SPEED = 320
@@ -25,9 +27,10 @@ LEAVE_SPEED = 320
 # units of sky above the ground) loses it off the top.
 HOP_ARC = 30
 HOP_ARC_PER_UNIT = 0.02
-# Leaving, it drifts this far sideways on its way up to this height: off the top of
-# any screen, however tall. Heights are world units, negative up from the ground.
-LEAVE_DRIFT = 120
+# Leaving, it climbs away at a slant, this far sideways on its way up to this
+# height: off the top of any screen, however tall. Heights are world units,
+# negative up from the ground.
+LEAVE_DRIFT = 600
 GONE_HEIGHT = -1600
 # Coming back, it enters this far past one end of the world, at this height: high
 # in the sky, but on screen even in a short window.
@@ -53,6 +56,19 @@ def scares(text: str) -> bool:
     return any(KSA.fullmatch(word) for word in WORD.findall(plain))
 
 
+def eased(t: float, takes_off: bool, lands: bool) -> float:
+    """How far along a flight it is after `t` of its time: picking up speed from a
+    tree it springs off (`takes_off`), slowing down to one it `lands` on. Never from
+    a standstill: it springs off with a third of its average speed, and lands with it."""
+    if takes_off and lands:
+        return t / 3 + 2 / 3 * t * t * (3 - 2 * t)
+    if takes_off:
+        return t / 3 + 2 / 3 * t * t
+    if lands:
+        return 1 - eased(1 - t, True, False)
+    return t
+
+
 @dataclass
 class Flight:
     """A path through the air: from one point to another, bowed up by `arc`."""
@@ -61,16 +77,27 @@ class Flight:
     end: tuple[float, float]
     arc: float
     seconds: float
+    takes_off: bool = False
+    lands: bool = False
     elapsed: float = 0
 
     @classmethod
-    def between(cls, start: tuple[float, float], end: tuple[float, float], speed: float, arc: float = 0):
+    def between(
+        cls,
+        start: tuple[float, float],
+        end: tuple[float, float],
+        speed: float,
+        arc: float = 0,
+        *,
+        takes_off: bool = False,
+        lands: bool = False,
+    ):
         distance = math.dist(start, end)
-        return cls(start, end, arc, max(distance / speed, 1e-6))
+        return cls(start, end, arc, max(distance / speed, 1e-6), takes_off, lands)
 
     def advance(self, dt: float) -> tuple[float, float]:
         self.elapsed = min(self.seconds, self.elapsed + dt)
-        t = self.elapsed / self.seconds
+        t = eased(self.elapsed / self.seconds, self.takes_off, self.lands)
         (x0, y0), (x1, y1) = self.start, self.end
         return x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - self.arc * math.sin(math.pi * t)
 
@@ -138,13 +165,19 @@ class Duck:
                 (self.x, self.y),
                 (self.x + (1 if self.flip_x else -1) * LEAVE_DRIFT, GONE_HEIGHT),
                 LEAVE_SPEED,
+                takes_off=True,
             )
         else:
             self.tree = self.random.choice([t for t in range(len(self.trees)) if t != self.tree])
             end = self.perch(self.tree)
             distance = abs(end[0] - self.x)
             self.flight = Flight.between(
-                (self.x, self.y), end, FLY_SPEED, HOP_ARC + HOP_ARC_PER_UNIT * distance
+                (self.x, self.y),
+                end,
+                FLY_SPEED,
+                HOP_ARC + HOP_ARC_PER_UNIT * distance,
+                takes_off=True,
+                lands=True,
             )
         self.face(self.flight.end[0])
 
@@ -158,7 +191,9 @@ class Duck:
         start_x = -ENTER_OUTSIDE if self.random.random() < 0.5 else self.width + ENTER_OUTSIDE
         self.tree = self.random.randrange(len(self.trees))
         self.x, self.y = start_x, ENTER_HEIGHT
-        self.flight = Flight.between((self.x, self.y), self.perch(self.tree), FLY_SPEED, ENTER_ARC)
+        self.flight = Flight.between(
+            (self.x, self.y), self.perch(self.tree), FLY_SPEED, ENTER_ARC, lands=True
+        )
         self.face(self.flight.end[0])
         self.pose = "fly"
         self.leaving = False
@@ -171,7 +206,7 @@ class Duck:
                 if self.leaving:
                     self.pose, self.timer, self.flight = "away", AWAY, None
                 else:
-                    self.pose, self.timer = "land", TAKEOFF
+                    self.pose, self.timer = "land", LAND
             return
         self.timer -= dt
         if self.timer > 0:
