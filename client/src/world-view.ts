@@ -7,6 +7,7 @@ import { StepPlayback } from './step-playback';
 import { PartnerPlayback } from './partner-playback';
 import { cursorArt, seasonArt, type SceneryLayer } from './art';
 import { SeasonFade, rememberSeason, rememberedSeason } from './season-fade';
+import { WinterChill } from './winter-chill';
 import { DuckView } from './duck-view';
 import type { Speaker } from './bubble-layout';
 import type { BubbleAnchor, BubbleHole } from './chat-ui';
@@ -87,6 +88,8 @@ export class WorldView {
   private duck: DuckView;
   private scenery = new Map<Season, Scenery>();
   private seasonFade = new SeasonFade();
+  /** The characters' and buildings' art, colder in winter. */
+  private winter?: WinterChill;
   private cursorLayout = '';
   private bubbleCutout!: BubbleCutout;
 
@@ -114,6 +117,7 @@ export class WorldView {
     // The server's welcome usually comes while the art is still loading: keep the
     // season it said. If it hasn't yet, show the one this browser saw last.
     if (!this.seasonFade.current) this.seasonFade.set(rememberedSeason(), 0, true);
+    this.winter = new WinterChill(['sprites', 'duck'].map(key => this.scene.textures.get(key).source[0]));
     this.renderSeason();
     this.duck.create();
 
@@ -199,7 +203,9 @@ export class WorldView {
 
   /** Show the season, or the two fading from one to the next. */
   renderSeason(): void {
-    const shown = new Map(this.seasonFade.layers(performance.now()).map(({ season, alpha }, i) => [season, { alpha, lift: i * fadingLift }]));
+    const now = performance.now();
+    this.winter?.set(this.seasonFade.share('winter', now));
+    const shown = new Map(this.seasonFade.layers(now).map(({ season, alpha }, i) => [season, { alpha, lift: i * fadingLift }]));
     for (const [season, { sky, layers, soil, trees }] of this.scenery) {
       const { alpha, lift } = shown.get(season) ?? { alpha: 0, lift: 0 };
       sky.setAlpha(alpha).setVisible(alpha > 0).setDepth(-4 + lift);

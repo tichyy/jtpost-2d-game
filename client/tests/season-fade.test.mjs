@@ -72,3 +72,20 @@ test('storage that refuses (private browsing) falls back to autumn and never thr
   assert.equal(rememberedSeason(refusing), 'autumn');
   assert.doesNotThrow(() => rememberSeason('spring', refusing));
 });
+
+test('how much it is winter: all of it, none, or evenly between through a fade', () => {
+  const fade = new SeasonFade();
+  assert.equal(fade.share('winter', 0), 0);
+  fade.set('autumn', 0, true);
+  assert.equal(fade.share('winter', 0), 0);
+  fade.set('winter', 1000, false);
+  assert.equal(fade.share('winter', 1000), 0);
+  assert.equal(fade.share('winter', 1000 + seasonFadeMs / 4), 0.25);
+  assert.equal(fade.share('autumn', 1000 + seasonFadeMs / 4), 0.75);
+  assert.equal(fade.share('winter', 1000 + seasonFadeMs * 2), 1);
+  // And out of it again into spring.
+  fade.set('spring', 10000, false);
+  assert.equal(fade.share('winter', 10000 + seasonFadeMs / 2), 0.5);
+  assert.equal(fade.share('winter', 10000 + seasonFadeMs), 0);
+  assert.equal(fade.share('summer', 10000), 0);
+});

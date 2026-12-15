@@ -71,6 +71,16 @@ export class SeasonFade {
     ];
   }
 
+  /** How much it is `season` now: 1 once it is, 0 when it isn't, and between the
+   * two, evenly, while the fade turns one season into the next. */
+  share(season: Season, now: number): number {
+    this.layers(now);
+    if (!this.from) return season === this.season ? 1 : 0;
+    const t = Math.min(1, this.progress(now));
+    if (season === this.season) return t;
+    return season === this.from ? 1 - t : 0;
+  }
+
   private progress(now: number): number {
     return Math.max(0, (now - this.started) / seasonFadeMs);
   }
