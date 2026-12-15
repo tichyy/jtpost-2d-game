@@ -231,6 +231,19 @@ dialog[data-kind="postcard"] .postcard-editor[data-side="front"]:not(.has-card):
   transform: scale(var(--postcard-scale, 1)); transform-origin: 0 0;
   pointer-events: none;
 }
+/* The photo side of a received card sent without a photo: its date, printed in the
+   darker yellow of the blank card's bottom edge. Scaled like the text side. */
+.postcard-blank {
+  position: absolute; left: 0; top: 0; z-index: 2; width: 636px; height: calc(636px * 83 / 106);
+  transform: scale(var(--postcard-scale, 1)); transform-origin: 0 0;
+  display: none; pointer-events: none;
+}
+.postcard-editor.no-photo[data-side="front"] .postcard-blank { display: block; }
+.postcard-blank-date {
+  position: absolute; left: 4.716981%; top: 16.86747%; width: 82.075472%; height: 77.108434%;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  white-space: pre-line; font-size: 64px; line-height: 1.25; color: #f3deba;
+}
 /* Source artwork interior: x=21..107, y=21..84, inside the stepped pencil border.
    The stage is the source rectangle x=16..121, y=7..89. */
 .postcard-photo {

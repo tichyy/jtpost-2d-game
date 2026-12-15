@@ -1,6 +1,7 @@
 import type { Stamp } from './protocol';
 import postcardBack from '../../assets/ui/postcard1.png';
 import postcardFront from '../../assets/ui/postcard2.png';
+import postcardBlank from '../../assets/ui/postcard3.png';
 import stamp1 from '../../assets/ui/stamp1.png';
 import stamp2 from '../../assets/ui/stamp2.png';
 import stamp3 from '../../assets/ui/stamp3.png';
@@ -18,7 +19,8 @@ import font from '../../assets/font.ttf';
 // then holds only what is used, gives each file a content-hashed name that can be
 // cached for good, and inlines files under 4 KB (most of the interface art), so
 // they need no request at all. style.css imports the rest of the interface art.
-export const postcardArt = { back: postcardBack, front: postcardFront };
+/** `blank` is the photo side of a delivered postcard sent without a photo. */
+export const postcardArt = { back: postcardBack, front: postcardFront, blank: postcardBlank };
 export const stampArt: Record<Stamp, string> = { 1: stamp1, 2: stamp2, 3: stamp3 };
 export const cursorArt = { pointer: handPointer, hover: handHover, grab: handGrab };
 export const backgroundArt = { Sky: sky, Clouds: clouds, Bushes: bushes, Trees: trees, Ground: ground };

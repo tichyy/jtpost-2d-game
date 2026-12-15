@@ -12,6 +12,7 @@ import { onInputModeChange, usingTouch } from './input-mode';
 
 /** A date as it is written on the card, in the viewer's time zone: 26. 11. 2026. */
 const postcardDate = (date: Date) => `${date.getDate()}. ${date.getMonth() + 1}. ${date.getFullYear()}`;
+const postcardTime = (date: Date) => `${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
 /** How long a built world waits for the server to place us before showing anyway. */
 const placeTimeout = 5000;
 
@@ -582,11 +583,16 @@ export class UI {
       index = target;
       current = card;
       form.classList.add('has-card');
+      form.classList.toggle('no-photo', !card.image);
+      this.showPostcardArt(form);
       form.querySelector<HTMLInputElement>('.postcard-title')!.value = card.title;
       form.querySelector('textarea')!.value = card.body;
       form.querySelector<HTMLInputElement>('[name="to"]')!.value = card.to;
       form.querySelector<HTMLInputElement>('[name="from"]')!.value = card.from;
-      form.querySelector('.postcard-date')!.textContent = postcardDate(new Date(`${card.date.replace(' ', 'T')}Z`));
+      // The server stores UTC as "YYYY-MM-DD HH:MM:SS"; show it in the reader's own time.
+      const sent = new Date(`${card.date.replace(' ', 'T')}Z`);
+      form.querySelector('.postcard-date')!.textContent = postcardDate(sent);
+      form.querySelector('.postcard-blank-date')!.textContent = `${postcardDate(sent)}\n${postcardTime(sent)}`;
       this.fitPostcardText(form);
       const stamp = form.querySelector<HTMLElement>('.postcard-stamp')!;
       stamp.style.backgroundImage = `url('${stampArt[card.stamp]}')`;
@@ -633,6 +639,7 @@ export class UI {
           <div class="postcard-photo" role="group" aria-label="Postcard photo" hidden>
             <img alt="Photo on the front of the postcard" draggable="false" hidden>
           </div>
+          <div class="postcard-blank" aria-hidden="true"><span class="postcard-blank-date"></span></div>
           <div class="postcard-back">
             <input class="postcard-title" name="title" aria-label="Postcard title"
               maxlength="60" autocomplete="off" ${writing ? 'placeholder="A little title..."' : 'readonly'}>
@@ -667,7 +674,7 @@ export class UI {
     turn.onclick = () => {
       const front = form.dataset.side !== 'front';
       form.dataset.side = front ? 'front' : 'back';
-      form.querySelector<HTMLImageElement>('.postcard-art')!.src = front ? postcardArt.front : postcardArt.back;
+      this.showPostcardArt(form);
       form.querySelector<HTMLElement>('.postcard-back')!.hidden = front;
       form.querySelector<HTMLElement>('.postcard-photo')!.hidden = !front;
       form.querySelector<HTMLElement>('.postcard-photo-status')!.hidden = !front;
@@ -684,6 +691,13 @@ export class UI {
       turn.setAttribute('aria-pressed', String(front));
     };
     return form;
+  }
+
+  /** Show the art for the side `form` is turned to: a delivered card without a photo has a blank photo side. */
+  private showPostcardArt(form: HTMLFormElement): void {
+    const art = form.dataset.side !== 'front' ? postcardArt.back
+      : form.classList.contains('no-photo') ? postcardArt.blank : postcardArt.front;
+    form.querySelector<HTMLImageElement>('.postcard-art')!.src = art;
   }
 
   /** Scale the text side, laid out at the desktop card's width, to the card on screen. */
