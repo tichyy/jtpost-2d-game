@@ -16,6 +16,7 @@ from fastapi import WebSocket
 
 from .chat import MAX_RAW_LENGTH, Chat, clean
 from .dog import Dog, Errand
+from .duck import Duck
 from .rally import Rally
 from .toy import Toy
 from .world import WORLD
@@ -215,6 +216,7 @@ class Game:
         self.peers: dict[str, Peer] = {}
         self.dog = Dog.behind(WORLD, WORLD["desks"][DOG_OWNER], self.players[DOG_OWNER].facing)
         self.toy = Toy.at_start(WORLD)
+        self.duck = Duck(WORLD["trees"], WORLD["width"])
         self.rally = Rally(best=store.best_streak())
         self.coins = {side: store.coins(side) for side in SIDES}
         self.world_credit = 0.0
@@ -250,6 +252,7 @@ class Game:
             ],
             "dog": self.dog.snapshot(),
             "toy": self.toy.snapshot(),
+            "duck": self.duck.snapshot(),
             "rally": self.rally.snapshot(),
         }
 
@@ -285,7 +288,7 @@ class Game:
         self.step_world(seconds)
 
     def step_world(self, seconds: float) -> None:
-        """Advance the dog and its toy, which run on the clock, not on inputs."""
+        """Advance the dog, its toy and the duck, which run on the clock, not on inputs."""
         self.world_credit = min(
             MAX_WORLD_CATCH_UP, self.world_credit + seconds * WORLD["tickRate"]
         )
@@ -293,6 +296,7 @@ class Game:
         while self.world_credit >= 1 - 1e-9:
             self.world_credit -= 1
             self.toy.update(1 / WORLD["tickRate"])
+            self.duck.update(1 / WORLD["tickRate"])
             self.rally.update(self.toy)
             self.dog.update(
                 owner.x,

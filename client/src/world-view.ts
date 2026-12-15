@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import world from '../../world.json';
-import type { Direction, Dog, Motion, Player, Side, Toy } from './protocol';
+import type { Direction, Dog, Duck, Motion, Player, Side, Toy } from './protocol';
 import { createRepeatingLayer, type RepeatingLayer } from './repeating-layer';
 import { Viewport, type ViewLayout } from './viewport';
 import { StepPlayback } from './step-playback';
 import { PartnerPlayback } from './partner-playback';
 import { backgroundArt, cursorArt } from './art';
+import { DuckView } from './duck-view';
 import type { Speaker } from './bubble-layout';
 import type { BubbleAnchor, BubbleHole } from './chat-ui';
 import { snapFollowerX, snapToGrid } from './pixel-grid';
@@ -71,6 +72,7 @@ export class WorldView {
   private grabbable = false;
   private dogX?: number;
   private partner = new PartnerPlayback();
+  private duck: DuckView;
   private background!: Phaser.GameObjects.Image;
   private soil!: RepeatingLayer;
   // Speed is the share of camera movement; drift is the layer's own movement, in world units per second.
@@ -82,10 +84,12 @@ export class WorldView {
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
+    this.duck = new DuckView(scene, groundY);
   }
 
   preload(onLoadError: () => void): void {
     this.scene.load.atlas('sprites', spritesImage, spritesData);
+    this.duck.preload();
     for (const [name, url] of Object.entries(cursorArt)) {
       this.scene.load.image(`cursor-${name}`, url);
     }
@@ -114,9 +118,12 @@ export class WorldView {
     const trees = this.scene.textures.get('Trees');
     trees.add('foreground-small', 0, 61, 95, 75, 69);
     trees.add('foreground-large', 0, 152, 69, 102, 95);
-    for (const [x, frame] of [[720, 'foreground-small'], [1680, 'foreground-large'], [2640, 'foreground-small']] as const) {
-      this.scene.add.image(x, groundY, 'Trees', frame).setOrigin(0.5, 1).setScale(3).setDepth(6);
+    // The duck sits on their tops: each tree's perch in world.json is its top row
+    // (the frame's height, times 3) less 2 art pixels, so its feet sink into the leaves.
+    for (const { x, frame } of world.trees) {
+      this.scene.add.image(x, groundY, 'Trees', `foreground-${frame}`).setOrigin(0.5, 1).setScale(3).setDepth(6);
     }
+    this.duck.create();
 
     this.scene.anims.create({
       key: 'mail-use', frames: Array.from({ length: 6 }, (_, i) => ({ key: 'sprites', frame: `mail-${i + 1}` })),
@@ -282,9 +289,14 @@ export class WorldView {
     };
   }
 
-  recordWorld(dog: Dog, toy: Toy, reset: boolean): void {
+  recordWorld(dog: Dog, toy: Toy, duck: Duck, reset: boolean): void {
     this.dogPlayback.push(dog, reset);
     this.toyPlayback.push(toy, reset);
+    this.duck.record(duck, reset);
+  }
+
+  renderDuck(delta: number): void {
+    this.duck.render(delta, performance.now());
   }
 
   /** Move the server's toy along its playback; the state to draw, once there is one. */

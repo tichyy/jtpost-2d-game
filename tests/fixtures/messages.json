@@ -47,7 +47,7 @@
           "body": "Ahoj!",
           "to": "",
           "from": "",
-          "date": "2026-12-07 18:28:50",
+          "date": "2026-12-15 11:24:07",
           "stamp": 1,
           "image": null
         }
@@ -69,7 +69,7 @@
           "body": "Ahoj!",
           "to": "",
           "from": "",
-          "date": "2026-12-07 18:28:50",
+          "date": "2026-12-15 11:24:07",
           "stamp": 1,
           "image": null
         }
@@ -106,7 +106,7 @@
           "moving": false,
           "ack": 0,
           "connected": true,
-          "coins": 0,
+          "coins": 100,
           "carrying": false,
           "unread": 0
         },
@@ -145,6 +145,13 @@
         "step": 1,
         "holder": null
       },
+      "duck": {
+        "x": 1680,
+        "y": -279,
+        "pose": "sit",
+        "flipX": false,
+        "step": 1
+      },
       "rally": {
         "streak": 0,
         "best": 0,
@@ -172,7 +179,7 @@
           "moving": false,
           "ack": 0,
           "connected": true,
-          "coins": 0,
+          "coins": 100,
           "carrying": false,
           "unread": 0
         },
@@ -210,6 +217,13 @@
         "frame": 1,
         "step": 0,
         "holder": null
+      },
+      "duck": {
+        "x": 1680,
+        "y": -279,
+        "pose": "sit",
+        "flipX": false,
+        "step": 0
       },
       "rally": {
         "streak": 0,

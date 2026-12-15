@@ -13,6 +13,7 @@ import clouds from '../../assets/background/bg_Autumn/Layers/Clouds.png';
 import bushes from '../../assets/background/bg_Autumn/Layers/Bushes.png';
 import trees from '../../assets/background/bg_Autumn/Layers/Trees.png';
 import ground from '../../assets/background/bg_Autumn/Layers/Ground.png';
+import duck from '../../assets/duck/DuckSpriteSheet.png';
 import font from '../../assets/font.ttf';
 
 // Every asset the game uses is imported, never fetched by a fixed path: the build
@@ -24,6 +25,8 @@ export const postcardArt = { back: postcardBack, front: postcardFront, blank: po
 export const stampArt: Record<Stamp, string> = { 1: stamp1, 2: stamp2, 3: stamp3 };
 export const cursorArt = { pointer: handPointer, hover: handHover, grab: handGrab };
 export const backgroundArt = { Sky: sky, Clouds: clouds, Bushes: bushes, Trees: trees, Ground: ground };
+/** 22 frames of 32x32: sitting (0-12), taking off (13-16), flying (17-21). */
+export const duckArt = duck;
 export const fontUrl = font;
 
 const decoded: HTMLImageElement[] = [];
