@@ -53,7 +53,7 @@ PICKUP = 6
 # It brings the toy this close to the player, from whichever side it comes, so the
 # toy drops at their feet; then it waits this long for another throw.
 DROP_DISTANCE = 40
-WAIT = 20.0
+WAIT = 5.0
 
 # Playing catch without it: it stands this far from whoever has the toy, bouncing
 # every so often (seconds between bounces), and leaps at a pass going over it

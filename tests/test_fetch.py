@@ -156,7 +156,7 @@ def test_snatched_back_before_it_gets_there_it_gives_up_and_follows(game):
     assert left.x - game.dog.x == pytest.approx(52, abs=1)
 
 
-def test_waits_20_seconds_then_goes_back_to_its_owner(game):
+def test_waits_5_seconds_then_goes_back_to_its_owner(game):
     left = game.players["left"]
     throw(game, "left", left.x + 20, vx=300)
     run_until(game, lambda: game.dog.mode == "wait")
