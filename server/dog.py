@@ -238,10 +238,10 @@ class Dog:
         gap = owner_x - self.x
         if direction:
             self.direction = direction
-        elif gap * self.direction <= -RESUME_DISTANCE:
+        elif not self.waiting and gap * self.direction <= -RESUME_DISTANCE:
             # Well out ahead of an owner standing still (a fetch left it there, or they
             # walked off the other way while it was busy): it comes back to them from
-            # this side.
+            # this side. Not if it sat down for them turning back to it: it stays put.
             self.direction = -self.direction
         behind = gap * self.direction
 
