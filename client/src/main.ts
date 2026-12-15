@@ -4,7 +4,7 @@ import { WorldScene } from './scene';
 import { frameTiming } from './local-prediction';
 import { UI } from './ui';
 import { fontUrl, preloadArt } from './art';
-import type { Message } from './protocol';
+import type { Message, Side } from './protocol';
 import world from '../../world.json';
 import './style.css';
 
@@ -30,7 +30,7 @@ await Promise.all([
 ]);
 
 const connection = new Connection(receive, () => ui.disconnected());
-const ui = new UI(message => connection.send(message), side => connection.connect(side), action => scene.interact(action), connection);
+const ui = new UI(message => connection.send(message), action => scene.interact(action), connection);
 const scene = new WorldScene(connection, ui);
 
 new Phaser.Game({
@@ -50,7 +50,7 @@ new Phaser.Game({
 /** Every message from the server, to whatever acts on it. */
 function receive(message: Message): void {
   switch (message.type) {
-    case 'welcome': scene.receive(message); ui.connected(message.side); break;
+    case 'welcome': tried.clear(); scene.receive(message); ui.connected(message.side); break;
     case 'state': scene.receive(message); break;
     case 'grabbed': scene.grabbed(message.ok, message.requestId); break;
     case 'compose': ui.compose(message); break;
@@ -58,8 +58,14 @@ function receive(message: Message): void {
     case 'dropped': ui.toast('Postcard dropped. Your bag is empty again.'); break;
     case 'mailbox': ui.read(message.postcards); break;
     case 'gallery': ui.gallery(message.postcards, message.page, message.hasMore); break;
-    case 'occupied': ui.chooseHome(true); break;
-    case 'replaced': ui.replaced(message.side); break;
+    case 'occupied': {
+      // Someone is in that home: try the other one, and if both are taken, say so.
+      const free = sides.find(side => !tried.has(side));
+      if (free) join(free);
+      else ui.away('both homes are taken', 'try again', () => joinFirstFree());
+      break;
+    }
+    case 'replaced': ui.away('playing somewhere else', 'play here', () => join(message.side)); break;
     case 'error': ui.error(message.message, message.requestId); break;
     case 'chat': case 'said': case 'draft': ui.chat.receive(message); break;
     case 'mailbox_used': scene.useMailbox(message.side); break;
@@ -74,6 +80,21 @@ function receive(message: Message): void {
   }
 }
 
+/** Homes tried since the last one we got into, so an occupied one isn't tried again. */
+const sides: readonly Side[] = ['left', 'right'];
+const tried = new Set<Side>();
+
+function join(side: Side): void {
+  tried.add(side);
+  connection.connect(side);
+}
+
+/** No home asked for: the left one, or the right if the left is taken. */
+function joinFirstFree(): void {
+  tried.clear();
+  join('left');
+}
+
 const home = new URLSearchParams(location.search).get('player') ?? sessionStorage.getItem('letters-side');
-if (home === 'left' || home === 'right') connection.connect(home);
-else ui.chooseHome();
+if (home === 'left' || home === 'right') join(home);
+else joinFirstFree();

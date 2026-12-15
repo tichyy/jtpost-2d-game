@@ -1,6 +1,7 @@
 import type { ClientMessage, Postcard, Side, Stamp } from './protocol';
 import type { Connection } from './connection';
 import { ChatUI } from './chat-ui';
+import { artPixels, paintBubble, tailHeight, tipInset } from './bubble-art';
 import { CoinTally, changeText } from './coin-tally';
 import { PhotoEditor } from './photo-editor';
 import { PostcardOutbox } from './postcard-outbox';
@@ -69,24 +70,29 @@ export class UI {
   private worldBuilt = false;
   private worldPlaced = false;
   private worldShown = false;
+  /** The loading screen is over the world, back from it or not yet gone. */
+  private covered = true;
+  /** The loading screen is waiting for its button (away): the world stays behind it. */
+  private waitingForPlay = false;
+  /** The loading screen's way out, once it has started: called off if we go away. */
+  private revealTimers: number[] = [];
+  /** Keeps the away bubble the size of its text, which changes with --font-pixel. */
+  private sayResize?: ResizeObserver;
   // The open compose dialog is locked while its postcard waits for the server.
   private get submitting(): boolean {
     return this.panel.open && this.panel.dataset.kind === 'compose' && this.outbox.waiting;
   }
 
   private readonly send: (message: ClientMessage) => boolean;
-  private readonly join: (side: Side) => void;
   private readonly requestInteraction: (type?: 'interact' | 'gallery') => void;
   private readonly connection: Connection;
 
   constructor(
     send: (message: ClientMessage) => boolean,
-    join: (side: Side) => void,
     requestInteraction: (type?: 'interact' | 'gallery') => void,
     connection: Connection,
   ) {
     this.send = send;
-    this.join = join;
     this.requestInteraction = requestInteraction;
     this.connection = connection;
     this.outbox = new PostcardOutbox(send);
@@ -163,10 +169,10 @@ export class UI {
       this.syncGameplay();
     });
     this.panel.addEventListener('cancel', event => {
-      if (this.submitting || this.panel.dataset.kind === 'home') event.preventDefault();
+      if (this.submitting) event.preventDefault();
     });
     this.panel.addEventListener('click', event => {
-      if (event.target === this.panel && !this.submitting && this.panel.dataset.kind !== 'home') {
+      if (event.target === this.panel && !this.submitting) {
         this.panel.close();
       }
     });
@@ -176,7 +182,7 @@ export class UI {
   get blocked(): boolean { return this.panel.open; }
 
   /** The keyboard (or the screen) belongs to a dialog or the chat, not the game. */
-  get captured(): boolean { return this.panel.open || this.chat.open; }
+  get captured(): boolean { return this.panel.open || this.chat.open || this.covered; }
 
   /**
    * The world is built. It shows once the server has also placed us in it (or asked
@@ -190,7 +196,7 @@ export class UI {
     this.revealWorld();
   }
 
-  /** We know where we are: the server welcomed us, or a dialog asks for our home. */
+  /** We know where we are: the server welcomed us. */
   private placed(): void {
     this.worldPlaced = true;
     this.revealWorld();
@@ -198,10 +204,13 @@ export class UI {
 
   /** Show the world and its controls together, once both it and our place are ready. */
   private revealWorld(): void {
-    if (!this.worldBuilt || !this.worldPlaced || this.worldShown) return;
+    if (!this.worldBuilt || !this.worldPlaced || this.worldShown || this.waitingForPlay) return;
     this.worldShown = true;
     const loader = document.getElementById('loader');
-    const show = () => { delete document.body.dataset.loading; };
+    const show = () => {
+      delete document.body.dataset.loading;
+      this.cover(false);
+    };
     if (!loader) { show(); return; }
     // The dog greets every visit, even a cached one. Its toy is thrown in, and two
     // strides later the dog leaps to catch it (index.html times the flight). The
@@ -212,15 +221,100 @@ export class UI {
     const played = Number(run?.currentTime) || 0;
     const lead = 2 * stride;
     const leap = stride ? Math.ceil(Math.max(3 * stride, played + lead) / stride - 1e-6) * stride : 0;
-    setTimeout(() => {
+    this.revealTimers.push(window.setTimeout(() => {
       loader.dataset.leaving = '';
-      loader.addEventListener('animationend', event => {
-        if (event.target === loader) loader.remove();
-      });
+      // Kept, hidden, for coming back to (away).
+      const gone = (event: AnimationEvent) => {
+        if (event.target !== loader || event.animationName !== 'loader-out') return;
+        loader.removeEventListener('animationend', gone);
+        loader.hidden = true;
+        delete loader.dataset.leaving;
+      };
+      loader.addEventListener('animationend', gone);
       // The world fades in once the dog has caught its toy, at the top of its leap.
-      if (stride) setTimeout(show, lead + 250);
+      if (stride) this.revealTimers.push(window.setTimeout(show, lead + 250));
       else show();
-    }, Math.max(0, leap - lead - played));
+    }, Math.max(0, leap - lead - played)));
+  }
+
+  /**
+   * Leave the world for the loading screen: it fades in over it, and the dog sits
+   * there saying `text`, beside a button saying `button`. Pressed, the dog runs as
+   * when loading, `play` reconnects, and once we are back in the world the dog
+   * catches its toy and the world fades in, as on the first visit.
+   */
+  away(text: string, button: string, play: () => void): void {
+    const loader = document.getElementById('loader');
+    if (!loader) return;
+    if (this.panel.open) this.panel.close();
+    this.chat.close();
+    if (this.coins.matches(':popover-open')) this.coins.hidePopover();
+    this.worldPlaced = this.worldShown = false;
+    // Still loading, the world may have been on its way in (placeTimeout): not now.
+    this.waitingForPlay = true;
+    for (const timer of this.revealTimers.splice(0)) clearTimeout(timer);
+    this.cover(true);
+    loader.querySelectorAll('.say, .play').forEach(element => element.remove());
+    loader.hidden = false;
+    delete loader.dataset.leaving;
+    // The leaving animation may have started: the toy goes back out of its mouth.
+    loader.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+    loader.dataset.returning = '';
+    loader.dataset.away = '';
+    loader.setAttribute('aria-label', text);
+    // A button to press: the pointer shows again (it is hidden while loading).
+    delete document.body.dataset.loading;
+
+    const say = Object.assign(document.createElement('div'), { className: 'say' });
+    const art = document.createElement('canvas');
+    say.append(art, Object.assign(document.createElement('span'), { textContent: text }));
+    const press = Object.assign(document.createElement('button'), {
+      type: 'button', className: 'play', textContent: button,
+    });
+    loader.querySelector('.stage')!.append(say);
+    loader.append(press);
+
+    // The loader draws the dog at 4 CSS pixels to its art pixel; the bubble's art
+    // pixels are the same, its tail's tip just over the sitting dog's head.
+    const artPixel = 4;
+    const head = { x: 22.5 * artPixel, y: 15 * artPixel };
+    // Painted again whenever its text changes size: opened while the game is still
+    // loading, the letters grow once the game sets their size.
+    const paint = () => {
+      const ratio = devicePixelRatio;
+      const unit = Math.round(artPixel * ratio);
+      const width = say.offsetWidth, height = say.offsetHeight;
+      const deviceWidth = Math.round(width * ratio);
+      paintBubble(art, deviceWidth, Math.round(height * ratio), unit, 'left');
+      art.style.width = `${art.width / ratio}px`;
+      art.style.height = `${art.height / ratio}px`;
+      say.style.left = `${head.x - tipInset(artPixels(deviceWidth, unit)) * unit / ratio}px`;
+      say.style.top = `${head.y - tailHeight * artPixel - height}px`;
+    };
+    paint();
+    this.sayResize?.disconnect();
+    this.sayResize = new ResizeObserver(paint);
+    this.sayResize.observe(say);
+
+    press.onclick = () => {
+      this.sayResize?.disconnect();
+      this.waitingForPlay = false;
+      say.remove();
+      press.remove();
+      // Faded in by now; left on, its animation would stand in for the leaving one.
+      delete loader.dataset.away;
+      delete loader.dataset.returning;
+      loader.setAttribute('aria-label', 'Loading');
+      document.body.dataset.loading = '';
+      play();
+    };
+  }
+
+  /** The loading screen comes over the world, or goes: the game takes no keys under it. */
+  private cover(covered: boolean): void {
+    if (this.covered === covered) return;
+    this.covered = covered;
+    this.events.dispatchEvent(new Event('capturechange'));
   }
 
   /** Called when a dialog or the chat opens or closes (see `captured`). */
@@ -318,33 +412,6 @@ export class UI {
         if (this.toastAnimation === fade) this.notice.textContent = '';
       }).catch(() => {}); // A replacement message cancels the outgoing fade.
     }, 4500);
-  }
-
-  chooseHome(occupied = false): void {
-    this.placed();
-    this.open('home', `
-      <p class="eyebrow">JTPOST</p><h1>Which way is home?</h1>
-      <p>${occupied ? 'That home has someone in it. Choose the other side.' : 'Two homes. A little distance. Something to say.'}</p>
-      <div class="home-choices"><button data-home="left">← Left home</button><button data-home="right">Right home →</button></div>
-      <p class="small">Each of you chooses a different home.</p>`);
-    for (const button of this.panel.querySelectorAll<HTMLButtonElement>('[data-home]')) {
-      button.onclick = () => {
-        this.panel.close();
-        this.join(button.dataset.home as Side);
-      };
-    }
-  }
-
-  replaced(side: Side): void {
-    this.placed();
-    this.open('home', `
-      <p class="eyebrow">JTPOST</p><h1>Playing somewhere else</h1>
-      <p>Your home is open in another window or device.</p>
-      <div class="home-choices"><button data-home>Play here instead</button></div>`);
-    this.panel.querySelector<HTMLButtonElement>('[data-home]')!.onclick = () => {
-      this.panel.close();
-      this.join(side);
-    };
   }
 
   compose(address: { to: string; from: string }): void {

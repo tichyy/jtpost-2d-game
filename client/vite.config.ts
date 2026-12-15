@@ -12,6 +12,7 @@ function loaderArt(): Plugin {
   // [CSS property, file in assets/dog]: the dog, and the toy it chases.
   const frames = [
     ['dog-idle-1', 'dog_idle_1'],
+    ...range(2).map(i => [`dog-sit-${i}`, `dog_sit_${i}`]),
     ...range(4).map(i => [`dog-run-${i}`, `dog_run_${i}`]),
     ...range(7).map(i => [`dog-jump-${i}`, `dog_jump_${i}`]),
     ...range(8).map(i => [`toy-${i}`, `toy${i}`]),
