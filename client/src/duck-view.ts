@@ -9,8 +9,8 @@ const duckDepth = 6.5;
 // Its feet stand on row 23 of its 32-pixel frames.
 const duckOrigin = { x: 0.5, y: 24 / 32 };
 // Sitting, it breathes (frames 0 to 3, at the characters' idle pace) and now and
-// then pecks at the leaves (8 to 12), this many milliseconds apart. Frames 4 to 7
-// walk: it never walks.
+// then pecks at the leaves (8 to 12), this many milliseconds apart. Now and then it
+// waddles a step or two along the treetop (4 to 7; server/duck.py, WALK_SPEED).
 const peckEvery = [4000, 10000] as const;
 // It crouches (13, 14) to spring off (15), over the 0.25 s the server gives
 // it (server/duck.py, TAKEOFF), and lands the same way backwards (LAND).
@@ -47,6 +47,7 @@ export class DuckView {
     const anims = this.scene.anims;
     const frames = (numbers: number[]) => numbers.map(frame => ({ key: 'duck', frame }));
     anims.create({ key: 'duck-sit', frames: frames([0, 1, 2, 3]), frameRate: 4, repeat: -1 });
+    anims.create({ key: 'duck-walk', frames: frames([4, 5, 6, 7]), frameRate: 8, repeat: -1 });
     anims.create({ key: 'duck-peck', frames: frames([8, 9, 10, 11, 10, 11, 12]), frameRate: 8 });
     anims.create({ key: 'duck-takeoff', frames: frames([...crouchFrames, launchFrame]), frameRate: 12 });
     anims.create({ key: 'duck-land', frames: frames([launchFrame, ...[...crouchFrames].reverse()]), frameRate: 12 });

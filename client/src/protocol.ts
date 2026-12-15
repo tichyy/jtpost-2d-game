@@ -83,7 +83,8 @@ export interface Duck {
   // Height above the ground: negative is up.
   y: number;
   // Sitting on a tree, taking off, flying, landing, or gone (scared off).
-  pose: 'sit' | 'takeoff' | 'fly' | 'land' | 'away';
+  // walk: sitting, but waddling a step or two along the top of its tree.
+  pose: 'sit' | 'walk' | 'takeoff' | 'fly' | 'land' | 'away';
   // Its art faces left: flipped, it faces right.
   flipX: boolean;
   step: number;

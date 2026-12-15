@@ -1,8 +1,9 @@
 """The duck, simulated once here so both players see the same one.
 
-It sits on one of the foreground trees and now and then flies over to another.
-Saying "ksa" near its tree scares it: it climbs away off the top of the screen,
-stays away a minute, then flies in from one end of the world and lands on a tree.
+It sits on one of the foreground trees, waddling a step or two along the top now and
+then, and every so often flies over to another. Saying "ksa" near its tree scares
+it: it climbs away off the top of the screen, away from whoever said it, stays away
+a minute, then flies in from one end of the world and lands on a tree.
 Like a bird, it gathers speed leaving a tree and slows down coming in to land.
 """
 
@@ -37,6 +38,13 @@ GONE_HEIGHT = -1600
 ENTER_OUTSIDE = 40
 ENTER_HEIGHT = -150
 ENTER_ARC = 40
+# Sitting, every so often (seconds apart) it waddles a little way along its tree's
+# flat top, at this many world units a second, never further than WANDER from the
+# middle. The tops of the trees' crowns are flat for 48 world units and more.
+WALK_EVERY = (5.0, 12.0)
+WALK_DISTANCE = (4.0, 12.0)
+WALK_SPEED = 12
+WANDER = 15
 # A player saying "ksa" this close to its tree, in world units, scares it.
 SCARE_DISTANCE = 200
 
@@ -124,6 +132,9 @@ class Duck:
     flight: Flight | None = None
     # Taking off or flying because it was scared: it doesn't come down.
     leaving: bool = False
+    # Sitting: where it is waddling to, if it is, and seconds until it next does.
+    walk_to: float | None = None
+    walk_in: float = 0
     steps: int = 0
 
     def __post_init__(self) -> None:
@@ -137,6 +148,8 @@ class Duck:
         self.timer = self.random.uniform(*STAY)
         self.flight = None
         self.leaving = False
+        self.walk_to = None
+        self.walk_in = self.random.uniform(*WALK_EVERY)
 
     def perch(self, tree: int) -> tuple[float, float]:
         return self.trees[tree]["x"], self.trees[tree]["perch"]
@@ -144,6 +157,10 @@ class Duck:
     @property
     def sitting(self) -> bool:
         return self.pose == "sit"
+
+    @property
+    def walking(self) -> bool:
+        return self.sitting and self.walk_to is not None
 
     def near(self, x: float) -> bool:
         """Whether a player at `x` is close enough to its tree to scare it."""
@@ -153,17 +170,23 @@ class Duck:
         """A player at `x` said "ksa": True if that scared it off."""
         if not self.sitting or not self.near(x):
             return False
-        self.take_off(leaving=True)
+        self.take_off(leaving=True, away_from=x)
         return True
 
-    def take_off(self, leaving: bool) -> None:
+    def take_off(self, leaving: bool, away_from: float | None = None) -> None:
         self.pose = "takeoff"
         self.timer = TAKEOFF
         self.leaving = leaving
+        self.walk_to = None
         if leaving:
+            # Away from whoever scared it; said right under it, either way.
+            if away_from is None or away_from == self.x:
+                way = self.random.choice((-1, 1))
+            else:
+                way = 1 if self.x > away_from else -1
             self.flight = Flight.between(
                 (self.x, self.y),
-                (self.x + (1 if self.flip_x else -1) * LEAVE_DRIFT, GONE_HEIGHT),
+                (self.x + way * LEAVE_DRIFT, GONE_HEIGHT),
                 LEAVE_SPEED,
                 takes_off=True,
             )
@@ -208,6 +231,8 @@ class Duck:
                 else:
                     self.pose, self.timer = "land", LAND
             return
+        if self.pose == "sit":
+            self.waddle(dt)
         self.timer -= dt
         if self.timer > 0:
             return
@@ -220,11 +245,35 @@ class Duck:
         elif self.pose == "away":
             self.arrive()
 
+    def waddle(self, dt: float) -> None:
+        """Sitting: now and then a few steps along the top of its tree."""
+        if self.walk_to is None:
+            self.walk_in -= dt
+            if self.walk_in > 0:
+                return
+            middle = self.trees[self.tree]["x"]
+            way = self.random.choice((-1, 1))
+            distance = self.random.uniform(*WALK_DISTANCE)
+            if abs(self.x + way * distance - middle) > WANDER:
+                way = -way
+            self.walk_to = max(middle - WANDER, min(middle + WANDER, self.x + way * distance))
+            self.face(self.walk_to)
+        elif self.x == self.walk_to:
+            # There since the last step: it stops.
+            self.walk_to = None
+            self.walk_in = self.random.uniform(*WALK_EVERY)
+            return
+        step = WALK_SPEED * dt
+        if abs(self.walk_to - self.x) <= step:
+            self.x = self.walk_to
+        else:
+            self.x += math.copysign(step, self.walk_to - self.x)
+
     def snapshot(self) -> dict:
         return {
             "x": self.x,
             "y": self.y,
-            "pose": self.pose,
+            "pose": "walk" if self.walking else self.pose,
             "flipX": self.flip_x,
             "step": self.steps,
         }
