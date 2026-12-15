@@ -322,7 +322,7 @@ export class UI {
   chooseHome(occupied = false): void {
     this.placed();
     this.open('home', `
-      <p class="eyebrow">LETTERS APART</p><h1>Which way is home?</h1>
+      <p class="eyebrow">JTPOST</p><h1>Which way is home?</h1>
       <p>${occupied ? 'That home has someone in it. Choose the other side.' : 'Two homes. A little distance. Something to say.'}</p>
       <div class="home-choices"><button data-home="left">← Left home</button><button data-home="right">Right home →</button></div>
       <p class="small">Each of you chooses a different home.</p>`);
@@ -337,7 +337,7 @@ export class UI {
   replaced(side: Side): void {
     this.placed();
     this.open('home', `
-      <p class="eyebrow">LETTERS APART</p><h1>Playing somewhere else</h1>
+      <p class="eyebrow">JTPOST</p><h1>Playing somewhere else</h1>
       <p>Your home is open in another window or device.</p>
       <div class="home-choices"><button data-home>Play here instead</button></div>`);
     this.panel.querySelector<HTMLButtonElement>('[data-home]')!.onclick = () => {

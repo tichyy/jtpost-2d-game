@@ -97,7 +97,7 @@ class Access:
         self.key = hashlib.pbkdf2_hmac(
             "sha256",
             json.dumps(codes, sort_keys=True).encode(),
-            b"letters-apart-session-v2",
+            b"jtpost-session-v2",
             600_000,
         )
         self.hashes = {
