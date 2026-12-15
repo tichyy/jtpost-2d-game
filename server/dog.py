@@ -2,7 +2,8 @@
 
 It follows its owner, and plays fetch with whoever throws its toy: it runs to the toy,
 picks it up once it is on the ground, brings it to the thrower, drops it at their
-feet and sits waiting for the next throw. While the players play catch it won't
+feet and sits waiting for the next throw. None coming, it takes the toy along after
+them a while, putting it down whenever they stop, before it leaves it be. While the players play catch it won't
 be left out: it hangs about whoever has the toy, chases every pass and leaps at it,
 always a little short, until a pass hits the ground and the toy is its own.
 """
@@ -53,7 +54,12 @@ PICKUP = 6
 # It brings the toy this close to the player, from whichever side it comes, so the
 # toy drops at their feet; then it waits this long for another throw.
 DROP_DISTANCE = 40
-WAIT = 5.0
+WAIT = 3.0
+# Then it follows them for this long with the toy in its mouth, and after that it
+# leaves the toy where it lies. Whenever they stop or turn back towards it, it
+# brings the toy to their feet, drops it and hops up, asking to play; once they
+# walk off it picks it up and follows.
+CARRY_TIME = 15.0
 
 # Playing catch without it: it stands this far from whoever has the toy, bouncing
 # every so often (seconds between bounces), and leaps at a pass going over it
@@ -65,7 +71,7 @@ LEAP_SHARE = 0.55
 LEAP_HEIGHT = (24, 56)
 LEAP_SHORT = 14
 
-FOLLOW, CHASE, RETURN, WAIT_MODE, PROWL = "follow", "chase", "return", "wait", "prowl"
+FOLLOW, CHASE, RETURN, WAIT_MODE, PROWL, CARRY = "follow", "chase", "return", "wait", "prowl", "carry"
 
 
 @dataclass
@@ -81,6 +87,8 @@ class Errand:
     # Told when it drops the toy at the feet of the player who threw it, with how far
     # it carried it: from where it picked it up to where they stand.
     fetched: Callable[[str, float], None] = lambda side, distance: None
+    # Which way a player is walking: -1 or 1, or 0 standing still.
+    walking: Callable[[str], int] = lambda side: 0
 
 
 @dataclass
@@ -120,6 +128,12 @@ class Dog:
     picked_up_at: float = 0
     chase_in: float = 0
     wait_left: float = 0
+    carry_left: float = 0
+    # Just dropped the toy at its player's feet: it hops up, asking to play.
+    asks_to_play: bool = False
+    # Times it has had to give the toy up when its time ran out, grumbling: the
+    # clients say so each time this goes up.
+    grumbles: int = 0
     # The flight (the step its toy was let go) it last leapt at, so once a pass.
     leapt_at: int | None = None
 
@@ -233,8 +247,10 @@ class Dog:
         connected: bool,
         was_connected: bool,
         dt: float,
+        carrying: bool = False,
     ) -> float:
-        """Keep behind its owner; returns where it looks."""
+        """Keep behind its owner; returns where it looks. `carrying` the toy in its
+        mouth, it neither hops nor sits down."""
         gap = owner_x - self.x
         if direction:
             self.direction = direction
@@ -288,14 +304,14 @@ class Dog:
                 self.greet_in = None
                 grounded = False
         running = self.following and abs(self.velocity) > 1 and remaining > 0.5
-        if running:
+        if running and not carrying:
             self.hop_in -= dt
             if self.hop_in <= 0 and grounded:
                 self.jump(HOP_HEIGHT, PUSH)
                 self.hop_in = self.random.uniform(*HOP_EVERY)
         self.moving = running
         self.sit_reaction = self.sit_reaction + dt if self.waiting else 0
-        self.sitting = self.waiting and self.sit_reaction >= REACTION_DELAY
+        self.sitting = self.waiting and self.sit_reaction >= REACTION_DELAY and not carrying
         return owner_x
 
     def run_errand(self, errand: Errand, dt: float) -> float:
@@ -336,16 +352,11 @@ class Dog:
             return toy.x
         if self.mode == PROWL:
             return self.prowl(errand, dt)
+        if self.mode == CARRY:
+            return self.carry_along(errand, dt)
         if self.mode == RETURN:
             # To the thrower; if they left, to its owner; if everyone left, it drops it.
-            target = next(
-                (
-                    (side, x)
-                    for side in (self.fetching_for, errand.owner)
-                    if side and (x := errand.position(side)) is not None
-                ),
-                None,
-            )
+            target = self.player(errand)
             if target is None:
                 toy.let_go(DOG)
                 self.stop_fetching()
@@ -370,10 +381,80 @@ class Dog:
         self.sit_reaction += dt
         self.sitting = self.sit_reaction >= REACTION_DELAY
         if self.wait_left <= 0:
-            self.stop_fetching()
+            if self.within_reach(toy) and self.player(errand):
+                # Nobody threw it again: it takes it along after them.
+                self.mode = CARRY
+                self.carry_left = CARRY_TIME
+                self.waiting = self.following = self.sitting = False
+                self.reaction = self.sit_reaction = 0
+            else:
+                self.stop_fetching()
             return self.x
         player_x = errand.position(self.fetching_for) if self.fetching_for else None
         return toy.x if not toy.free else (player_x if player_x is not None else toy.x)
+
+    def player(self, errand: Errand) -> tuple[str, float] | None:
+        """Who it is fetching for and where they are: the thrower, or its owner if
+        they left; None if everyone left."""
+        return next(
+            (
+                (side, x)
+                for side in (self.fetching_for, errand.owner)
+                if side and (x := errand.position(side)) is not None
+            ),
+            None,
+        )
+
+    def within_reach(self, toy: Toy) -> bool:
+        """The toy lying at its feet, where it put it down, either side of it."""
+        return toy.resting and abs(toy.x - self.x) <= MOUTH + PICKUP
+
+    def carry_along(self, errand: Errand, dt: float) -> float:
+        """Take the toy along after its player; returns where it looks."""
+        toy = errand.toy
+        self.carry_left -= dt
+        target = self.player(errand)
+        if self.carry_left <= 0 or target is None or (not toy.free and toy.holder != DOG):
+            # Time's up, everyone left, or someone took the toy: it leaves it be,
+            # not happy about it if it had to.
+            if self.carry_left <= 0:
+                self.grumbles += 1
+            toy.let_go(DOG)
+            self.stop_fetching()
+            return self.x
+        self.fetching_for, player_x = target
+        walking = errand.walking(self.fetching_for)
+        away = walking * (player_x - self.x) > 0
+        if toy.holder == DOG and not away:
+            # They stopped, or turned back: it brings it to their feet and drops it.
+            stop_at = player_x + (DROP_DISTANCE if self.x >= player_x else -DROP_DISTANCE)
+            self.sitting = False
+            # Coming to meet it, they may get there first: it drops it where they meet.
+            if self.run_to(stop_at, dt) or abs(player_x - self.x) <= DROP_DISTANCE:
+                self.halt()
+                toy.let_go(DOG)
+                self.asks_to_play = True
+                self.waiting = self.following = False
+                self.reaction = self.sit_reaction = 0
+            return player_x
+        if not self.grounded:
+            # Mid-bounce: it comes down where it is first.
+            self.halt()
+            return player_x
+        if self.asks_to_play and not away:
+            self.halt()
+            self.jump(HOP_HEIGHT, CROUCH + PUSH)
+            self.asks_to_play = False
+            return player_x
+        self.asks_to_play = False
+        look_x = self.follow(player_x, walking, True, True, dt, carrying=toy.holder == DOG)
+        if self.moving and toy.free:
+            if not self.within_reach(toy):
+                # Gone from its feet (kicked about, say): it goes on without it.
+                self.stop_fetching()
+                return look_x
+            toy.grab(DOG)
+        return look_x
 
     def prowl(self, errand: Errand, dt: float) -> float:
         """Hang about whoever has the toy in a rally; returns where it looks."""
@@ -484,6 +565,7 @@ class Dog:
             "fetching": self.fetching,
             # How fast it runs, against a player's speed: its stride quickens with it.
             "pace": abs(self.velocity) / self.world["speed"],
+            "grumbles": self.grumbles,
             "step": self.steps,
         }
 

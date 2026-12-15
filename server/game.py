@@ -310,7 +310,12 @@ class Game:
                 DOG_OWNER in self.peers,
                 1 / WORLD["tickRate"],
                 Errand(
-                    self.toy, self.position, DOG_OWNER, self.rally.streak > 0, self.fetched
+                    self.toy,
+                    self.position,
+                    DOG_OWNER,
+                    self.rally.streak > 0,
+                    self.fetched,
+                    self.walking,
                 ),
             )
 
@@ -418,6 +423,11 @@ class Game:
             self.last_tick is not None
             and loop.time() - self.last_tick < HEALTHY_WITHIN
         )
+
+    def walking(self, side: str) -> int:
+        """Which way the player at `side` is walking: -1 or 1, or 0 standing still."""
+        player = self.players[side]
+        return player.facing if player.moving else 0
 
     def fetched(self, side: str, distance: float) -> None:
         """The dog brought `side` their toy back from `distance` away: pay them if far."""

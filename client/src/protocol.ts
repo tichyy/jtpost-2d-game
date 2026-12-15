@@ -56,6 +56,8 @@ export interface Dog {
   fetching: boolean;
   // Its speed against a player's: its stride quickens with it.
   pace: number;
+  // Times it has had to give its toy up when time ran out: it grumbles each time.
+  grumbles: number;
   moving: boolean;
   sitting: boolean;
   flipX: boolean;

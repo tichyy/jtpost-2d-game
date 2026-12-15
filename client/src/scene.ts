@@ -83,7 +83,7 @@ export class WorldScene extends Phaser.Scene {
     this.ui.setCoins(own.coins, fresh);
     this.view.recordWorld(message.dog, message.toy, message.duck, fresh);
     this.view.setSeason(message.season, fresh);
-    this.dogMood.observe(message.rally, message.toy, performance.now(), fresh);
+    this.dogMood.observe(message.rally, message.toy, performance.now(), fresh, message.dog);
     for (const event of this.rallyFeed.observe(message.rally, fresh)) {
       // A catch shows at the toy as this screen draws it; an ending where it came down.
       const at = event.kind === 'catch' ? this.view.shownToy ?? message.toy : { x: event.x, y: 0 };

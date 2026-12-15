@@ -3,7 +3,7 @@
 import pytest
 
 from conftest import connect, disconnect
-from server.dog import DROP_DISTANCE, FETCH_SPEED, FOLLOW_DISTANCE, MOUTH, WAIT
+from server.dog import CARRY_TIME, DROP_DISTANCE, FETCH_SPEED, FOLLOW_DISTANCE, MOUTH, PICKUP, WAIT
 from server.game import WORLD, Game
 from server.store import Store
 from server.toy import HELD_FRAME, Toy
@@ -156,14 +156,166 @@ def test_snatched_back_before_it_gets_there_it_gives_up_and_follows(game):
     assert left.x - game.dog.x == pytest.approx(52, abs=1)
 
 
-def test_waits_5_seconds_then_goes_back_to_its_owner(game):
+def test_waits_3_seconds_then_carries_it_along(game):
     left = game.players["left"]
     throw(game, "left", left.x + 20, vx=300)
     run_until(game, lambda: game.dog.mode == "wait")
     run(game, int((WAIT - 1) * 60))
-    assert game.dog.fetching and game.dog.sitting
+    assert game.dog.mode == "wait" and game.dog.sitting
     run(game, 2 * 60)
-    assert not game.dog.fetching
+    assert game.dog.mode == "carry"
+    # Still by the toy while its player stands there: it hasn't picked it up yet.
+    assert game.toy.free
+
+
+def walk(game, side, way, frames):
+    """The player at `side` walks `way` (-1 or 1) for `frames`, then stands."""
+    player = game.players[side]
+    for _ in range(frames):
+        player.x += way * WORLD["speed"] * DT
+        player.facing, player.moving = way, True
+        game.step(DT)
+    player.moving = False
+
+
+def carrying(game, side="left"):
+    throw(game, side, game.players[side].x + 20, vx=300)
+    run_until(game, lambda: game.dog.mode == "wait")
+    run_until(game, lambda: game.dog.mode == "carry")
+
+
+def test_carries_the_toy_in_its_mouth_after_the_player_who_threw_it(game):
+    left = game.players["left"]
+    carrying(game)
+    walk(game, "left", 1, 240)
+    # Following them, the toy in its mouth, a little way behind as it does.
+    assert game.toy.holder == "dog"
+    assert 0 < left.x - game.dog.x < 120
+    # They stop: it brings it to their feet, as after a fetch.
+    run(game, 120)
+    assert game.toy.free
+    assert left.x - game.dog.x == pytest.approx(DROP_DISTANCE, abs=1)
+
+
+def test_carries_it_after_the_other_player_too(game):
+    right = game.players["right"]
+    carrying(game, "right")
+    walk(game, "right", 1, 240)
+    assert game.toy.holder == "dog"
+    assert 0 < right.x - game.dog.x < 120
+
+
+def test_drops_it_when_they_stop_and_picks_it_up_when_they_go_on(game):
+    carrying(game)
+    walk(game, "left", 1, 240)
+    assert game.toy.holder == "dog"
+    run_until(game, lambda: not game.dog.moving and game.dog.grounded)
+    run(game, 30)
+    # Put down at its feet, where it can be had.
+    assert game.toy.free
+    run_until(game, lambda: game.toy.resting)
+    assert abs(game.toy.x - game.dog.x) <= MOUTH + PICKUP
+    walk(game, "left", 1, 120)
+    assert game.toy.holder == "dog"
+
+
+def test_turning_back_towards_it_it_brings_it_and_asks_to_play(game):
+    left = game.players["left"]
+    carrying(game)
+    walk(game, "left", 1, 240)
+    assert game.toy.holder == "dog"
+    # They turn round: it runs to meet them with it, never sitting down on the way,
+    # and drops it at their feet.
+    turned_at = game.dog.x
+    for _ in range(60):
+        left.x -= WORLD["speed"] * DT
+        left.facing, left.moving = -1, True
+        game.step(DT)
+        assert not game.dog.sitting
+        if game.toy.free:
+            break
+    assert game.toy.free and game.dog.x > turned_at
+    assert abs(left.x - game.dog.x) == pytest.approx(DROP_DISTANCE, abs=1)
+    left.moving = False
+    # Then it hops up once, asking them to throw it.
+    hops = 0
+    for _ in range(3 * 60):
+        airborne = game.dog.y < 0
+        game.step(DT)
+        hops += not airborne and game.dog.y < 0
+    assert hops == 1
+    assert game.toy.free and game.dog.mode == "carry"
+
+
+def test_walking_back_past_it_it_drops_it_where_they_meet_then_follows_with_it(game):
+    left = game.players["left"]
+    carrying(game)
+    walk(game, "left", 1, 240)
+    dropped_at = None
+    for _ in range(3 * 60):
+        left.x -= WORLD["speed"] * DT
+        left.facing, left.moving = -1, True
+        game.step(DT)
+        if dropped_at is None and game.toy.free:
+            dropped_at = game.dog.x
+            assert abs(left.x - game.dog.x) <= DROP_DISTANCE + 1
+    left.moving = False
+    # Met and dropped it, then off after them with it again.
+    assert dropped_at is not None
+    assert game.toy.holder == "dog" and game.dog.x > left.x
+
+
+def test_it_never_jumps_with_the_toy_in_its_mouth(game):
+    carrying(game)
+    held = 0
+    for way in (1, -1, 1):
+        player = game.players["left"]
+        for _ in range(4 * 60):
+            player.x += way * WORLD["speed"] * DT
+            player.facing, player.moving = way, True
+            game.step(DT)
+            if game.toy.holder == "dog":
+                held += 1
+                assert game.dog.y == 0 and game.dog.jump_frame == 0
+        player.moving = False
+    # Long enough to have hopped a few times, were it not carrying.
+    assert held > 8 * 60
+
+
+def test_after_15_seconds_it_drops_it_for_good(game):
+    left = game.players["left"]
+    carrying(game)
+    walk(game, "left", 1, int((CARRY_TIME - 1) * 60))
+    assert game.toy.holder == "dog"
+    walk(game, "left", 1, 2 * 60)
+    assert game.toy.holder is None and not game.dog.fetching
+    dropped_at = game.toy.x
+    # It keeps following, and leaves the toy where it fell, stop or go.
+    walk(game, "left", -1, 120)
+    run(game, 120)
+    walk(game, "left", 1, 300)
+    run(game, 120)
+    assert game.toy.holder is None and game.toy.x == dropped_at
+    assert left.x - game.dog.x == pytest.approx(FOLLOW_DISTANCE, abs=1)
+
+
+def test_standing_still_it_stays_by_the_toy_then_gives_up_on_it(game):
+    carrying(game)
+    run(game, int((CARRY_TIME + 1) * 60))
+    assert game.toy.free and not game.dog.fetching
+
+
+def test_the_toy_taken_from_by_its_feet_ends_the_carrying(game):
+    left = game.players["left"]
+    carrying(game)
+    walk(game, "left", 1, 240)
+    run_until(game, lambda: game.toy.free and game.toy.resting)
+    assert game.handle("left", {"type": "grab"})["ok"]
+    run(game, 30)
+    assert game.dog.mode != "carry"
+    # Thrown again: off it goes after it.
+    game.handle("left", {"type": "throw", "x": left.x, "y": -30, "vx": 300, "vy": -300})
+    assert game.dog.mode == "chase"
 
 
 def test_picking_the_toy_up_keeps_it_waiting_and_another_throw_starts_again(game):
@@ -322,4 +474,19 @@ def test_its_owner_walking_off_while_it_waits_is_followed_once_it_is_done(game):
     game.dog.wait_left = 0
     run_until(game, lambda: not game.dog.fetching)
     run(game, 10 * 60)
-    assert game.dog.x - left.x == pytest.approx(FOLLOW_DISTANCE, abs=1)
+    # By them again (it brought them the toy on the way): not left out there.
+    assert DROP_DISTANCE - 1 <= game.dog.x - left.x <= FOLLOW_DISTANCE + 1
+
+
+def test_made_to_leave_the_toy_when_its_time_is_up_it_grumbles(game):
+    carrying(game)
+    before = game.snapshot()["dog"]["grumbles"]
+    walk(game, "left", 1, int((CARRY_TIME + 1) * 60))
+    assert game.snapshot()["dog"]["grumbles"] == before + 1
+
+
+def test_the_toy_taken_off_it_is_no_cause_to_grumble(game):
+    carrying(game)
+    assert game.handle("left", {"type": "grab"})["ok"]
+    run(game, int((CARRY_TIME + 1) * 60))
+    assert game.snapshot()["dog"]["grumbles"] == 0
