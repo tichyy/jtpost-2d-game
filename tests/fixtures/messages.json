@@ -47,7 +47,7 @@
           "body": "Ahoj!",
           "to": "",
           "from": "",
-          "date": "2026-12-15 11:24:07",
+          "date": "2026-12-15 11:31:12",
           "stamp": 1,
           "image": null
         }
@@ -69,7 +69,7 @@
           "body": "Ahoj!",
           "to": "",
           "from": "",
-          "date": "2026-12-15 11:24:07",
+          "date": "2026-12-15 11:31:12",
           "stamp": 1,
           "image": null
         }
@@ -146,12 +146,13 @@
         "holder": null
       },
       "duck": {
-        "x": 1680,
-        "y": -279,
+        "x": 2640,
+        "y": -201,
         "pose": "sit",
         "flipX": false,
         "step": 1
       },
+      "season": "autumn",
       "rally": {
         "streak": 0,
         "best": 0,
@@ -219,12 +220,13 @@
         "holder": null
       },
       "duck": {
-        "x": 1680,
-        "y": -279,
+        "x": 2640,
+        "y": -201,
         "pose": "sit",
         "flipX": false,
         "step": 0
       },
+      "season": "autumn",
       "rally": {
         "streak": 0,
         "best": 0,

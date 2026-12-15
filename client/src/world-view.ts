@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import world from '../../world.json';
-import type { Direction, Dog, Duck, Motion, Player, Side, Toy } from './protocol';
+import type { Direction, Dog, Duck, Motion, Player, Season, Side, Toy } from './protocol';
 import { createRepeatingLayer, type RepeatingLayer } from './repeating-layer';
 import { Viewport, type ViewLayout } from './viewport';
 import { StepPlayback } from './step-playback';
 import { PartnerPlayback } from './partner-playback';
-import { backgroundArt, cursorArt } from './art';
+import { cursorArt, seasonArt, type SceneryLayer } from './art';
+import { SeasonFade } from './season-fade';
 import { DuckView } from './duck-view';
 import type { Speaker } from './bubble-layout';
 import type { BubbleAnchor, BubbleHole } from './chat-ui';
@@ -35,6 +36,17 @@ const toyOrigin = { x: 6 / 32, y: 16 / 32 };
 // the air, over everything but speech bubbles, so it never vanishes behind a tree.
 const toyDepth = 7.5;
 const toyFlyingDepth = 9.5;
+// The scenery of a season fading out is drawn this much over the one fading in.
+const fadingLift = 0.001;
+
+/** One season's scenery: the sky, the layers that scroll, the soil and the trees. */
+interface Scenery {
+  sky: Phaser.GameObjects.Image;
+  // Speed is the share of camera movement; drift is the layer's own movement, in world units per second.
+  layers: { layer: RepeatingLayer; speed: number; drift: number }[];
+  soil: RepeatingLayer;
+  trees: Phaser.GameObjects.Image[];
+}
 
 /**
  * Speech bubbles are HTML behind the game's canvas. This cuts each one's shape out of
@@ -73,10 +85,8 @@ export class WorldView {
   private dogX?: number;
   private partner = new PartnerPlayback();
   private duck: DuckView;
-  private background!: Phaser.GameObjects.Image;
-  private soil!: RepeatingLayer;
-  // Speed is the share of camera movement; drift is the layer's own movement, in world units per second.
-  private scenery: { layer: RepeatingLayer; speed: number; drift: number }[] = [];
+  private scenery = new Map<Season, Scenery>();
+  private seasonFade = new SeasonFade();
   private cursorLayout = '';
   private bubbleCutout!: BubbleCutout;
 
@@ -93,36 +103,17 @@ export class WorldView {
     for (const [name, url] of Object.entries(cursorArt)) {
       this.scene.load.image(`cursor-${name}`, url);
     }
-    for (const [layer, url] of Object.entries(backgroundArt)) {
-      this.scene.load.image(layer, url);
+    for (const [season, layers] of Object.entries(seasonArt)) {
+      for (const [layer, url] of Object.entries(layers)) this.scene.load.image(`${layer}-${season}`, url);
     }
     this.scene.load.on('loaderror', onLoadError);
   }
 
   create(playerX: () => number): void {
-    this.background = this.scene.add.image(0, 0, 'Sky').setOrigin(0).setDepth(-4);
-    for (const [name, speed, drift, depth] of [['Clouds', 0.15, 4, -3], ['Bushes', 0.4, 0, -2], ['Trees', 0.7, 0, -1]] as const) {
-      const layer = createRepeatingLayer(this.scene, { texture: name, y: -477, depth, mirror: name === 'Bushes' });
-      this.scenery.push({ layer, speed, drift });
-    }
-    // The first background layer is foreground grass, overlapping feet and mailbox posts.
-    // Mirror by flipping tiles, not by drawing a mirrored copy into a canvas: phones
-    // can discard canvas memory while the page is in the background (e.g. the camera
-    // is open), and the ground would come back blank. Image textures always reload.
-    const ground = createRepeatingLayer(this.scene, { texture: 'Ground', y: -483, depth: 8, mirror: true });
-    this.scenery.push({ layer: ground, speed: 1, drift: 0 });
-    this.scene.textures.get('Ground').add('soil', 0, 0, 168, this.scene.textures.get('Ground').source[0].width, 12);
-    this.soil = createRepeatingLayer(this.scene, { texture: 'Ground', frame: 'soil', y: soilTop, depth: 9, mirror: true, mirrorRows: true, staggerRows: true,
-    });
-
-    const trees = this.scene.textures.get('Trees');
-    trees.add('foreground-small', 0, 61, 95, 75, 69);
-    trees.add('foreground-large', 0, 152, 69, 102, 95);
-    // The duck sits on their tops: each tree's perch in world.json is its top row
-    // (the frame's height, times 3) less 2 art pixels, so its feet sink into the leaves.
-    for (const { x, frame } of world.trees) {
-      this.scene.add.image(x, groundY, 'Trees', `foreground-${frame}`).setOrigin(0.5, 1).setScale(3).setDepth(6);
-    }
+    for (const season of Object.keys(seasonArt) as Season[]) this.scenery.set(season, this.createScenery(season));
+    // Until the server says which season it is.
+    this.seasonFade.set('autumn', 0, true);
+    this.renderSeason();
     this.duck.create();
 
     this.scene.anims.create({
@@ -172,6 +163,50 @@ export class WorldView {
     this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, viewport.attach());
   }
 
+  private createScenery(season: Season): Scenery {
+    const texture = (layer: SceneryLayer) => `${layer}-${season}`;
+    const sky = this.scene.add.image(0, 0, texture('Sky')).setOrigin(0).setDepth(-4);
+    const layers: Scenery['layers'] = [];
+    for (const [name, speed, drift, depth] of [['Clouds', 0.15, 4, -3], ['Bushes', 0.4, 0, -2], ['Trees', 0.7, 0, -1]] as const) {
+      const layer = createRepeatingLayer(this.scene, { texture: texture(name), y: -477, depth, mirror: name === 'Bushes' });
+      layers.push({ layer, speed, drift });
+    }
+    // The first background layer is foreground grass, overlapping feet and mailbox posts.
+    // Mirror by flipping tiles, not by drawing a mirrored copy into a canvas: phones
+    // can discard canvas memory while the page is in the background (e.g. the camera
+    // is open), and the ground would come back blank. Image textures always reload.
+    const ground = this.scene.textures.get(texture('Ground'));
+    layers.push({ layer: createRepeatingLayer(this.scene, { texture: texture('Ground'), y: -483, depth: 8, mirror: true }), speed: 1, drift: 0 });
+    ground.add('soil', 0, 0, 168, ground.source[0].width, 12);
+    const soil = createRepeatingLayer(this.scene, { texture: texture('Ground'), frame: 'soil', y: soilTop, depth: 9, mirror: true, mirrorRows: true, staggerRows: true,
+    });
+
+    const trees = this.scene.textures.get(texture('Trees'));
+    trees.add('foreground-small', 0, 61, 95, 75, 69);
+    trees.add('foreground-large', 0, 152, 69, 102, 95);
+    // The duck sits on their tops: each tree's perch in world.json is its top row
+    // (the frame's height, times 3) less 2 art pixels, so its feet sink into the leaves.
+    const foreground = world.trees.map(({ x, frame }) =>
+      this.scene.add.image(x, groundY, texture('Trees'), `foreground-${frame}`).setOrigin(0.5, 1).setScale(3).setDepth(6));
+    return { sky, layers, soil, trees: foreground };
+  }
+
+  setSeason(season: Season, fresh: boolean): void {
+    this.seasonFade.set(season, performance.now(), fresh);
+  }
+
+  /** Show the season, or the two fading from one to the next. */
+  renderSeason(): void {
+    const shown = new Map(this.seasonFade.layers(performance.now()).map(({ season, alpha }, i) => [season, { alpha, lift: i * fadingLift }]));
+    for (const [season, { sky, layers, soil, trees }] of this.scenery) {
+      const { alpha, lift } = shown.get(season) ?? { alpha: 0, lift: 0 };
+      sky.setAlpha(alpha).setVisible(alpha > 0).setDepth(-4 + lift);
+      for (const { layer } of layers) layer.show(alpha, lift);
+      soil.show(alpha, lift);
+      for (const tree of trees) tree.setAlpha(alpha).setVisible(alpha > 0).setDepth(6 + lift);
+    }
+  }
+
   private resize({ width, height, cameraZoom }: ViewLayout, playerX: number): void {
     this.resizeCursors(2 * cameraZoom);
     const camera = this.scene.cameras.main.setOrigin(0, 0).setRoundPixels(false).setZoom(cameraZoom);
@@ -183,11 +218,13 @@ export class WorldView {
     camera.setScroll(0, top);
     // Cover the view using uniform, whole-pixel scaling instead of stretching
     // the sky differently on each axis in portrait and landscape.
-    const skyScale = Math.max(3, Math.ceil(visibleWidth / this.background.width), Math.ceil(visibleHeight / this.background.height));
-    this.background.setY(top).setScale(skyScale);
-    this.soil.resize(visibleWidth, soilBottom - soilTop);
-    for (const { layer } of this.scenery) {
-      layer.resize(visibleWidth, 540);
+    for (const { sky, layers, soil } of this.scenery.values()) {
+      const skyScale = Math.max(3, Math.ceil(visibleWidth / sky.width), Math.ceil(visibleHeight / sky.height));
+      sky.setY(top).setScale(skyScale);
+      soil.resize(visibleWidth, soilBottom - soilTop);
+      for (const { layer } of layers) {
+        layer.resize(visibleWidth, 540);
+      }
     }
     this.followPlayer(playerX);
   }
@@ -221,14 +258,16 @@ export class WorldView {
     // Align camera movement to screen pixels.
     const left = snapToGrid(center - visibleWidth / 2, camera.zoom);
     camera.scrollX = left;
-    this.background.setX(left);
     // Cover only the viewport, scrolling each pattern at its own depth.
     const seconds = this.scene.time.now / 1000;
-    for (const { layer, speed, drift } of this.scenery) {
-      const offset = snapToGrid(left * speed + seconds * drift, camera.zoom);
-      layer.scroll(left, offset);
+    for (const { sky, layers, soil } of this.scenery.values()) {
+      sky.setX(left);
+      for (const { layer, speed, drift } of layers) {
+        const offset = snapToGrid(left * speed + seconds * drift, camera.zoom);
+        layer.scroll(left, offset);
+      }
+      soil.scroll(left, left);
     }
-    this.soil.scroll(left, left);
   }
 
   noticeAnchor(position: { x: number; y: number }): { x: number; y: number } {

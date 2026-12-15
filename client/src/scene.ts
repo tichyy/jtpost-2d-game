@@ -82,6 +82,7 @@ export class WorldScene extends Phaser.Scene {
     const fresh = message.type === 'welcome';
     this.ui.setCoins(own.coins, fresh);
     this.view.recordWorld(message.dog, message.toy, message.duck, fresh);
+    this.view.setSeason(message.season, fresh);
     this.dogMood.observe(message.rally, message.toy, performance.now(), fresh);
     for (const event of this.rallyFeed.observe(message.rally, fresh)) {
       // A catch shows at the toy as this screen draws it; an ending where it came down.
@@ -186,6 +187,7 @@ export class WorldScene extends Phaser.Scene {
     // The camera first: the held toy is placed from where the pointer is in the world.
     this.view.followPlayer(pose.x);
     this.view.renderDuck(delta);
+    this.view.renderSeason();
     this.updateHand(delta);
     this.rallyPopups?.render(point => this.view.toyOnPage(point, popupLift));
     this.ui.chat.setDog(this.dogMood.says(performance.now()));

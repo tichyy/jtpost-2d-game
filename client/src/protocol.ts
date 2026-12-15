@@ -75,6 +75,8 @@ export interface Toy {
   holder: Side | 'dog' | null;
 }
 
+export type Season = 'autumn' | 'winter' | 'spring' | 'summer';
+
 /** The duck on the foreground trees, simulated by the server (server/duck.py). */
 export interface Duck {
   x: number;
@@ -147,8 +149,8 @@ export type ClientMessage =
   | WriteRequest;
 
 export type Message =
-  | { type: 'welcome'; side: Side; players: Player[]; dog: Dog; toy: Toy; duck: Duck; rally: Rally }
-  | { type: 'state'; players: Player[]; dog: Dog; toy: Toy; duck: Duck; rally: Rally }
+  | { type: 'welcome'; side: Side; players: Player[]; dog: Dog; toy: Toy; duck: Duck; season: Season; rally: Rally }
+  | { type: 'state'; players: Player[]; dog: Dog; toy: Toy; duck: Duck; season: Season; rally: Rally }
   // The names on this home's last postcard, to start the next one with.
   | { type: 'compose'; to: string; from: string }
   | { type: 'written'; requestId?: string }

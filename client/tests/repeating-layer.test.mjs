@@ -16,6 +16,8 @@ function createScene() {
       setOrigin(origin) { this.origin = origin; return this; },
       setScale(scale) { this.scale = scale; return this; },
       setDepth(depth) { this.depth = depth; return this; },
+      setAlpha(alpha) { this.alpha = alpha; return this; },
+      setVisible(visible) { this.visible = visible; return this; },
       setPosition(x, y) { this.x = x; this.y = y; return this; },
       setCrop(...crop) { this.crop = crop; return this; },
       setFlipX(flip) { this.flipX = flip; return this; },
@@ -125,4 +127,19 @@ test('mirrored layers flip alternate tiles by world position, without canvas cop
   const plain = createScene();
   createRepeatingLayer(plain, { texture: 'trees', y: 0, depth: 0 }).resize(390, 540);
   assert.ok(plain.images.every(image => image.flipX === undefined), 'unmirrored layers never flip');
+});
+
+test('shows at a strength and lift that copies made later keep too', () => {
+  const scene = createScene();
+  const layer = createRepeatingLayer(scene, { texture: 'trees', y: -477, depth: -1 });
+  layer.resize(390, 540);
+  assert.ok(scene.images.every(image => image.alpha === 1 && image.visible && image.depth === -1));
+  layer.show(0.25, 0.001);
+  assert.ok(scene.images.every(image => image.alpha === 0.25 && image.visible && image.depth === -0.999));
+  // Wider: the new copies match.
+  layer.resize(1280, 540);
+  assert.ok(scene.images.length > 2);
+  assert.ok(scene.images.filter(image => !image.destroyed).every(image => image.alpha === 0.25 && image.depth === -0.999));
+  layer.show(0);
+  assert.ok(scene.images.filter(image => !image.destroyed).every(image => !image.visible && image.depth === -1));
 });

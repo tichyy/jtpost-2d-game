@@ -154,6 +154,24 @@ class Store:
             (f"coins_{side}", amount),
         ).fetchone()["value"]
 
+    def season(self) -> int:
+        """Which season it is, counted from the first."""
+        row = self.db.execute("SELECT value FROM records WHERE name = 'season'").fetchone()
+        return row["value"] if row else 0
+
+    def next_season(self, side: str, cost: int, seasons: int) -> tuple[int, int]:
+        """Move on to the next of `seasons` seasons, the player at `side` paying `cost`
+        tintili for it: both or neither. Returns the season and what they have left."""
+        with self.db:
+            season = self.db.execute(
+                """INSERT INTO records (name, value) VALUES ('season', 1 % ?)
+                   ON CONFLICT (name) DO UPDATE SET value = (value + 1) % ?
+                   RETURNING value""",
+                (seasons, seasons),
+            ).fetchone()["value"]
+            coins = self._add_coins(side, -cost)
+        return season, coins
+
     def completed_write(self, owner: str, request_id: str, payload_hash: str) -> bool:
         row = self.db.execute(
             "SELECT payload_hash FROM postcards WHERE request_owner = ? AND request_id = ?",
