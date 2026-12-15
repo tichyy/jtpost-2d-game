@@ -24,6 +24,8 @@ def examples() -> dict:
     """Play a short game and keep the last message of each kind sent or answered."""
     with tempfile.TemporaryDirectory() as folder:
         store = Store(Path(folder) / "postcards.sqlite3")
+        # Enough tintili for both postcards, at whatever they cost.
+        store.add_coins("left", 100)
         game = Game(store)
         sent: dict[str, dict] = {}
 

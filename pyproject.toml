@@ -18,4 +18,4 @@ dev = [
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
-markers = ["tintili: postcards cost what they do in the game (see tests/conftest.py)"]
+markers = ["tintili: postcards and seasons cost what they do in the game (see tests/conftest.py)"]

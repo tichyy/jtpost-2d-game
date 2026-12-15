@@ -6,9 +6,10 @@ import pytest
 @pytest.fixture(autouse=True)
 def free_postcards(request, monkeypatch):
     """Players start with no tintili, so outside the tests marked `tintili` (about
-    them) postcards cost nothing to send."""
+    them) postcards cost nothing to send, nor do seasons."""
     if not request.node.get_closest_marker("tintili"):
         monkeypatch.setattr("server.game.POSTCARD_COST", 0)
+        monkeypatch.setattr("server.game.SEASON_COST", 0)
 
 
 @contextmanager

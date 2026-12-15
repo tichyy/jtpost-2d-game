@@ -24,6 +24,8 @@ function rowShift(row: number): number {
 export interface RepeatingLayer {
   resize(width: number, height: number): void;
   scroll(left: number, offset: number): void;
+  /** Draw it this strongly (0 hides it), raised by `lift` over its depth. */
+  show(alpha: number, lift?: number): void;
 }
 
 export function createRepeatingLayer(scene: Phaser.Scene, options: LayerOptions): RepeatingLayer {
@@ -38,6 +40,8 @@ class ImageLayer implements RepeatingLayer {
   private columns = 0;
   private left = 0;
   private offset = 0;
+  private alpha = 1;
+  private lift = 0;
 
   private scene: Phaser.Scene;
   private options: LayerOptions;
@@ -62,7 +66,8 @@ class ImageLayer implements RepeatingLayer {
       // frame. New background copies must keep using the full artwork.
       const { texture, frame = '__BASE', y, depth } = this.options;
       this.images.push(this.scene.add.image(0, y, texture, frame)
-        .setOrigin(0).setScale(artworkScale).setDepth(depth));
+        .setOrigin(0).setScale(artworkScale).setDepth(depth + this.lift)
+        .setAlpha(this.alpha).setVisible(this.alpha > 0));
     }
     for (let i = 0; i < count; i++) {
       const image = this.images[i];
@@ -77,6 +82,15 @@ class ImageLayer implements RepeatingLayer {
       }
     }
     this.scroll(this.left, this.offset);
+  }
+
+  show(alpha: number, lift = 0): void {
+    if (alpha === this.alpha && lift === this.lift) return;
+    this.alpha = alpha;
+    this.lift = lift;
+    for (const image of this.images) {
+      image.setAlpha(alpha).setVisible(alpha > 0).setDepth(this.options.depth + lift);
+    }
   }
 
   private flippedRow(row: number): boolean {

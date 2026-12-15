@@ -16,6 +16,7 @@ from fastapi import WebSocket
 
 from .chat import MAX_RAW_LENGTH, Chat, clean
 from .dog import Dog, Errand
+from .duck import Duck, scares
 from .rally import Rally
 from .toy import Toy
 from .world import WORLD
@@ -33,6 +34,10 @@ FETCH_PAY_DISTANCE = 150
 # packed); posting it in the partner's mailbox earns this many.
 POSTCARD_COST = 5
 DELIVERY_PAY = 10
+# Scaring the duck off moves the world on to the next season, for this many tintili
+# (with fewer, the duck still goes). In this order, the first to start with.
+SEASON_COST = 10
+SEASONS = ("autumn", "winter", "spring", "summer")
 GALLERY_PAGE_SIZE = 12
 # Non-movement messages (interactions, reads, writes) per peer: sustained rate and burst.
 # The longest message a client sends, in characters; longer ends the connection.
@@ -215,8 +220,10 @@ class Game:
         self.peers: dict[str, Peer] = {}
         self.dog = Dog.behind(WORLD, WORLD["desks"][DOG_OWNER], self.players[DOG_OWNER].facing)
         self.toy = Toy.at_start(WORLD)
+        self.duck = Duck(WORLD["trees"], WORLD["width"])
         self.rally = Rally(best=store.best_streak())
         self.coins = {side: store.coins(side) for side in SIDES}
+        self.season = store.season() % len(SEASONS)
         self.world_credit = 0.0
         self.mail = {side: store.summary(side) for side in SIDES}
         self.last_tick: float | None = None
@@ -250,6 +257,8 @@ class Game:
             ],
             "dog": self.dog.snapshot(),
             "toy": self.toy.snapshot(),
+            "duck": self.duck.snapshot(),
+            "season": SEASONS[self.season],
             "rally": self.rally.snapshot(),
         }
 
@@ -285,7 +294,7 @@ class Game:
         self.step_world(seconds)
 
     def step_world(self, seconds: float) -> None:
-        """Advance the dog and its toy, which run on the clock, not on inputs."""
+        """Advance the dog, its toy and the duck, which run on the clock, not on inputs."""
         self.world_credit = min(
             MAX_WORLD_CATCH_UP, self.world_credit + seconds * WORLD["tickRate"]
         )
@@ -293,6 +302,7 @@ class Game:
         while self.world_credit >= 1 - 1e-9:
             self.world_credit -= 1
             self.toy.update(1 / WORLD["tickRate"])
+            self.duck.update(1 / WORLD["tickRate"])
             self.rally.update(self.toy)
             self.dog.update(
                 owner.x,
@@ -668,7 +678,9 @@ class Game:
         return acknowledgement
 
     def say(self, side: str, message: dict, _token: str | None) -> None:
-        """Commit a chat line. Both players get it, the speaker as confirmation."""
+        """Commit a chat line. Both players get it, the speaker as confirmation.
+        Saying "ksa" near the duck scares it off, and with SEASON_COST tintili to pay
+        for it, the season changes."""
         request_id = message.get("requestId")
         if not hex_id(request_id):
             raise ValueError("Invalid chat message.")
@@ -678,6 +690,14 @@ class Game:
         line = self.chat.say(side, request_id, text.strip())
         for peer in self.peers.values():
             peer.send({"type": "said", "line": line})
+        if (
+            scares(line["text"])
+            and self.duck.scare(self.players[side].x)
+            and self.coins[side] >= SEASON_COST
+        ):
+            self.season, self.coins[side] = self.store.next_season(
+                side, SEASON_COST, len(SEASONS)
+            )
 
     def draft(self, side: str, message: dict, _token: str | None) -> None:
         """What the player is typing right now, shown live to the other player."""

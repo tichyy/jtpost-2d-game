@@ -75,6 +75,20 @@ export interface Toy {
   holder: Side | 'dog' | null;
 }
 
+export type Season = 'autumn' | 'winter' | 'spring' | 'summer';
+
+/** The duck on the foreground trees, simulated by the server (server/duck.py). */
+export interface Duck {
+  x: number;
+  // Height above the ground: negative is up.
+  y: number;
+  // Sitting on a tree, taking off, flying, landing, or gone (scared off).
+  pose: 'sit' | 'takeoff' | 'fly' | 'land' | 'away';
+  // Its art faces left: flipped, it faces right.
+  flipX: boolean;
+  step: number;
+}
+
 /** Playing catch: passes caught in a row, kept by the server (server/rally.py). */
 export interface Rally {
   // Catches in the rally running now; 0 when none is.
@@ -135,8 +149,8 @@ export type ClientMessage =
   | WriteRequest;
 
 export type Message =
-  | { type: 'welcome'; side: Side; players: Player[]; dog: Dog; toy: Toy; rally: Rally }
-  | { type: 'state'; players: Player[]; dog: Dog; toy: Toy; rally: Rally }
+  | { type: 'welcome'; side: Side; players: Player[]; dog: Dog; toy: Toy; duck: Duck; season: Season; rally: Rally }
+  | { type: 'state'; players: Player[]; dog: Dog; toy: Toy; duck: Duck; season: Season; rally: Rally }
   // The names on this home's last postcard, to start the next one with.
   | { type: 'compose'; to: string; from: string }
   | { type: 'written'; requestId?: string }
