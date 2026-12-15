@@ -326,7 +326,8 @@ def test_scared_off_it_gathers_speed_as_it_climbs():
     d.scare(TREES[d.tree]["x"])
     run_until(d, lambda: d.pose == "fly")
     flight = speeds(d)
-    assert flight[1] < flight[-1] / 2
+    # Against the last whole step: the very last is cut short where the flight ends.
+    assert flight[1] < flight[-2] / 2
 
 
 def test_flying_back_in_it_slows_to_land():

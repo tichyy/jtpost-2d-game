@@ -189,8 +189,8 @@ export class WorldView {
     const trees = this.scene.textures.get(texture('Trees'));
     trees.add('foreground-small', 0, 61, 95, 75, 69);
     trees.add('foreground-large', 0, 152, 69, 102, 95);
-    // The duck sits on their tops: each tree's perch in world.json is its top row
-    // (the frame's height, times 3) less 2 art pixels, so its feet sink into the leaves.
+    // The duck stands on their tops: each tree's perch in world.json is the top of
+    // its crown (the frame's height, times 3), its feet on the leaves.
     const foreground = world.trees.map(({ x, frame }) =>
       this.scene.add.image(x, groundY, texture('Trees'), `foreground-${frame}`).setOrigin(0.5, 1).setScale(3).setDepth(6));
     return { sky, layers, soil, trees: foreground };
