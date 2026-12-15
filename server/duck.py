@@ -6,6 +6,8 @@ away a minute, then flies in from one end of the world and lands on a tree.
 """
 
 import math
+import re
+import unicodedata
 from dataclasses import dataclass, field
 from random import Random
 
@@ -34,6 +36,21 @@ ENTER_HEIGHT = -150
 ENTER_ARC = 40
 # A player saying "ksa" this close to its tree, in world units, scares it.
 SCARE_DISTANCE = 200
+
+# A word is a run of letters; "ksa" is one or more k, s and a, in that order, as
+# often as you like ("ksaksa").
+WORD = re.compile(r"[^\W\d_]+")
+KSA = re.compile(r"(?:k+s+a+)+")
+
+
+def scares(text: str) -> bool:
+    """Whether a chat line says "ksa": any word of it, ignoring case and accents."""
+    plain = "".join(
+        character
+        for character in unicodedata.normalize("NFD", text.casefold())
+        if not unicodedata.combining(character)
+    )
+    return any(KSA.fullmatch(word) for word in WORD.findall(plain))
 
 
 @dataclass

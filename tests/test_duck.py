@@ -1,11 +1,12 @@
 """The duck: it sits on the foreground trees, flies between them now and then, and
-once scared off it is gone a minute before it flies back in."""
+once scared off (by saying "ksa" near it) it is gone a minute before it flies back in."""
 
 from random import Random
 
 import pytest
 
-from server.duck import AWAY, ENTER_HEIGHT, GONE_HEIGHT, SCARE_DISTANCE, STAY, TAKEOFF, Duck
+from conftest import connect
+from server.duck import AWAY, ENTER_HEIGHT, GONE_HEIGHT, SCARE_DISTANCE, STAY, TAKEOFF, Duck, scares
 from server.game import WORLD, Game
 from server.store import Store
 
@@ -154,5 +155,78 @@ def test_both_players_see_the_same_duck_moving_with_the_game(tmp_path):
         for _ in range(10):
             game.step(DT)
         assert game.snapshot()["duck"]["step"] == before["step"] + 10
+    finally:
+        store.close()
+
+
+@pytest.mark.parametrize("line", [
+    "ksa", "KSA", "kšááá", "ksaaa", "kssssssssssa", "kkksaaa", "ksa!!!", "KŠÁÁÁ!!!",
+    "hey ksa", "ksa lol", "ksaksa", "ksa ksa", "...ksa?", "no, ksa!", "kša", "kśá",
+])
+def test_these_say_ksa(line):
+    assert scares(line)
+
+
+@pytest.mark.parametrize("line", [
+    "", "!!!", "kšandy", "vaksa", "ksas", "ks sa", "k sa", "sa", "kaa", "ka", "ks",
+    "kas", "ska", "hey", "kksk", "kasa",
+])
+def test_these_do_not(line):
+    assert not scares(line)
+
+
+@pytest.fixture
+def game(tmp_path):
+    store = Store(tmp_path / "postcards.sqlite3")
+    game = Game(store)
+    connect(game, "left")
+    connect(game, "right")
+    yield game
+    store.close()
+
+
+def say(game, side, text, at=None):
+    if at is not None:
+        game.players[side].x = at
+    game.handle(side, {"type": "say", "requestId": "a" * 32, "text": text})
+
+
+def test_saying_ksa_by_its_tree_scares_it(game):
+    tree = TREES[game.duck.tree]["x"]
+    say(game, "left", "hey kšááá!", at=tree - 150)
+    assert game.duck.pose == "takeoff"
+    assert game.snapshot()["duck"]["pose"] == "takeoff"
+
+
+def test_saying_ksa_far_from_its_tree_does_nothing(game):
+    tree = TREES[game.duck.tree]["x"]
+    say(game, "left", "ksa", at=tree + SCARE_DISTANCE + 50)
+    assert game.duck.pose == "sit"
+
+
+def test_only_the_speaker_needs_to_be_near(game):
+    tree = TREES[game.duck.tree]["x"]
+    game.players["left"].x = tree
+    say(game, "right", "ksa", at=tree + 1000)
+    assert game.duck.pose == "sit"
+    say(game, "right", "ksa", at=tree)
+    assert game.duck.pose == "takeoff"
+
+
+def test_other_lines_near_it_do_nothing(game):
+    tree = TREES[game.duck.tree]["x"]
+    say(game, "left", "vaksa kšandy", at=tree)
+    assert game.duck.pose == "sit"
+
+
+def test_ksa_still_shows_as_a_chat_line(tmp_path):
+    store = Store(tmp_path / "postcards.sqlite3")
+    try:
+        game = Game(store)
+        sent = []
+        connect(game, "left", send=sent.append)
+        tree = TREES[game.duck.tree]["x"]
+        say(game, "left", "ksa!", at=tree)
+        assert [m["line"]["text"] for m in sent if m["type"] == "said"] == ["ksa!"]
     finally:
         store.close()

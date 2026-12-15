@@ -16,7 +16,7 @@ from fastapi import WebSocket
 
 from .chat import MAX_RAW_LENGTH, Chat, clean
 from .dog import Dog, Errand
-from .duck import Duck
+from .duck import Duck, scares
 from .rally import Rally
 from .toy import Toy
 from .world import WORLD
@@ -672,7 +672,8 @@ class Game:
         return acknowledgement
 
     def say(self, side: str, message: dict, _token: str | None) -> None:
-        """Commit a chat line. Both players get it, the speaker as confirmation."""
+        """Commit a chat line. Both players get it, the speaker as confirmation.
+        Saying "ksa" near the duck scares it off."""
         request_id = message.get("requestId")
         if not hex_id(request_id):
             raise ValueError("Invalid chat message.")
@@ -682,6 +683,8 @@ class Game:
         line = self.chat.say(side, request_id, text.strip())
         for peer in self.peers.values():
             peer.send({"type": "said", "line": line})
+        if scares(line["text"]):
+            self.duck.scare(self.players[side].x)
 
     def draft(self, side: str, message: dict, _token: str | None) -> None:
         """What the player is typing right now, shown live to the other player."""
