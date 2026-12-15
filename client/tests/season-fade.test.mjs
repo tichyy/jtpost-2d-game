@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SeasonFade, seasonFadeMs } from '../src/season-fade.ts';
+import { SeasonFade, rememberSeason, rememberedSeason, seasonFadeMs } from '../src/season-fade.ts';
 
 test('nothing to draw until the server says which season it is', () => {
   assert.deepEqual(new SeasonFade().layers(0), []);
@@ -46,4 +46,29 @@ test('changing again mid-fade fades from whichever shows more', () => {
   late.set('winter', 0, false);
   late.set('spring', seasonFadeMs * 3 / 4, false);
   assert.equal(late.layers(seasonFadeMs * 3 / 4).at(-1).season, 'winter');
+});
+
+test('knows the season it is, once told', () => {
+  const fade = new SeasonFade();
+  assert.equal(fade.current, undefined);
+  fade.set('summer', 0, true);
+  fade.set('autumn', 10, false);
+  assert.equal(fade.current, 'autumn');
+});
+
+test('remembers the last season seen, for the next visit', () => {
+  const items = new Map();
+  const storage = { getItem: key => items.get(key) ?? null, setItem: (key, value) => items.set(key, value) };
+  assert.equal(rememberedSeason(storage), 'autumn');
+  rememberSeason('winter', storage);
+  assert.equal(rememberedSeason(storage), 'winter');
+  // Anything else stored there is not a season.
+  items.set('letters-season', 'monsoon');
+  assert.equal(rememberedSeason(storage), 'autumn');
+});
+
+test('storage that refuses (private browsing) falls back to autumn and never throws', () => {
+  const refusing = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
+  assert.equal(rememberedSeason(refusing), 'autumn');
+  assert.doesNotThrow(() => rememberSeason('spring', refusing));
 });

@@ -6,7 +6,7 @@ import { Viewport, type ViewLayout } from './viewport';
 import { StepPlayback } from './step-playback';
 import { PartnerPlayback } from './partner-playback';
 import { cursorArt, seasonArt, type SceneryLayer } from './art';
-import { SeasonFade } from './season-fade';
+import { SeasonFade, rememberSeason, rememberedSeason } from './season-fade';
 import { DuckView } from './duck-view';
 import type { Speaker } from './bubble-layout';
 import type { BubbleAnchor, BubbleHole } from './chat-ui';
@@ -111,8 +111,9 @@ export class WorldView {
 
   create(playerX: () => number): void {
     for (const season of Object.keys(seasonArt) as Season[]) this.scenery.set(season, this.createScenery(season));
-    // Until the server says which season it is.
-    this.seasonFade.set('autumn', 0, true);
+    // The server's welcome usually comes while the art is still loading: keep the
+    // season it said. If it hasn't yet, show the one this browser saw last.
+    if (!this.seasonFade.current) this.seasonFade.set(rememberedSeason(), 0, true);
     this.renderSeason();
     this.duck.create();
 
@@ -192,6 +193,7 @@ export class WorldView {
   }
 
   setSeason(season: Season, fresh: boolean): void {
+    if (season !== this.seasonFade.current) rememberSeason(season);
     this.seasonFade.set(season, performance.now(), fresh);
   }
 

@@ -1,6 +1,29 @@
 import type { Season } from './protocol';
 
 export const seasonFadeMs = 3000;
+const seasons: readonly Season[] = ['autumn', 'winter', 'spring', 'summer'];
+const storageKey = 'letters-season';
+
+/** This browser's lasting storage; even reaching for it can be refused. */
+function browserStorage(): Storage | undefined {
+  try { return globalThis.localStorage; } catch { return undefined; }
+}
+
+/**
+ * The season this browser last saw, for a world shown before the server says which
+ * it is (it usually has by then): autumn, the first, if it never saw one.
+ */
+export function rememberedSeason(storage: Pick<Storage, 'getItem'> | undefined = browserStorage()): Season {
+  try {
+    const season = storage?.getItem(storageKey) as Season | null | undefined;
+    if (season && seasons.includes(season)) return season;
+  } catch { /* Storage can be refused (private browsing): the first season, then. */ }
+  return 'autumn';
+}
+
+export function rememberSeason(season: Season, storage: Pick<Storage, 'setItem'> | undefined = browserStorage()): void {
+  try { storage?.setItem(storageKey, season); } catch { /* Not remembered: no harm. */ }
+}
 
 export interface SeasonLayer {
   season: Season;
@@ -16,6 +39,11 @@ export class SeasonFade {
   private season?: Season;
   private from?: Season;
   private started = 0;
+
+  /** The season it is, or will be once the fade ends; none until one is set. */
+  get current(): Season | undefined {
+    return this.season;
+  }
 
   /** The season the server says it is now; `instant` (joining, reconnecting) skips the fade. */
   set(season: Season, now: number, instant: boolean): void {
