@@ -18,13 +18,15 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 BACKGROUND = ROOT / "assets/background"
 
-# Season folder -> the colour its far trees are multiplied by.
+# Season folder -> the colour its far trees are darkened toward.
 SHADES = {
     "bg_Autumn": (190, 140, 135),
     "bg_winter": (160, 180, 215),
     "bg_spring": (185, 160, 190),
     "bg_summer": (150, 185, 180),
 }
+# How far toward that colour: 0 leaves the trees as drawn, 1 multiplies by it fully.
+STRENGTH = 0.5
 
 
 def shade(trees: Image.Image, colour: tuple[int, int, int]) -> Image.Image:
@@ -34,10 +36,15 @@ def shade(trees: Image.Image, colour: tuple[int, int, int]) -> Image.Image:
     return Image.merge("RGBA", (*channels, alpha))
 
 
+def weaken(colour: tuple[int, int, int]) -> tuple[int, int, int]:
+    """The colour moved from white toward `colour` by STRENGTH."""
+    return tuple(round(255 - (255 - c) * STRENGTH) for c in colour)
+
+
 def far_trees() -> dict[Path, Image.Image]:
     """Output path -> the shaded image it should hold."""
     return {
-        BACKGROUND / folder / "Layers/TreesFar.png": shade(Image.open(BACKGROUND / folder / "Layers/Trees.png"), colour)
+        BACKGROUND / folder / "Layers/TreesFar.png": shade(Image.open(BACKGROUND / folder / "Layers/Trees.png"), weaken(colour))
         for folder, colour in SHADES.items()
     }
 
