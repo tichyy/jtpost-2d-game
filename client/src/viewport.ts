@@ -24,7 +24,7 @@ export function canvasSize(cssWidth: number, cssHeight: number, pixelRatio: numb
  * unit is a fixed size in CSS pixels: 1 on touch screens, which are held close, and
  * 1.5 elsewhere. Browser zoom changes the size of a CSS pixel, so it zooms the world
  * along with the interface, and display scaling keeps art the same physical size.
- * Always a whole number: artwork is drawn at 2x, 3x and 6x, and a fractional zoom
+ * Always a whole number: artwork is drawn at 2x and 3x, and a fractional zoom
  * makes art pixels uneven (at 1.5x the 3x layers came out 4 and 5 screen pixels
  * wide, and shimmered).
  */
