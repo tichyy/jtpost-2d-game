@@ -126,9 +126,12 @@ export class WorldView {
       frameRate: 6,
     });
     for (const side of sides) {
-      this.scene.add.image(world.desks[side], groundY, 'sprites', `house-${side}`).setOrigin(0.5, 1).setScale(6);
+      // Its door is on the mailbox's side, and the mailbox stands a bit in front of its corner.
+      const houseX = side === 'left' ? 148 : world.width - 148;
+      this.scene.add.image(houseX, groundY, 'sprites', `house-${side}`).setOrigin(0.5, 1).setScale(2);
       const mailbox = this.scene.add.sprite(world.mailboxes[side], groundY, 'sprites', 'mail-6')
-        .setOrigin(0.5, 42 / 44).setScale(2);
+        .setOrigin(0.5, 42 / 44).setScale(2)
+        .setFlipX(side === 'left'); // it opens away from the house
       this.mailboxes.set(side, mailbox);
       const prefix = `${side}-false`;
       const sprite = this.scene.add.sprite(world.desks[side], groundY, 'sprites', `${prefix}-1`)
