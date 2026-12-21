@@ -26,7 +26,7 @@
     "spinPerSpeed": 0.043333333333333335,
     "minSpin": 8
   },
-  "desks": { "left": 112, "right": 3248 },
+  "desks": { "left": 183, "right": 3177 },
   "mailboxes": { "left": 254, "right": 3106 },
   "trees": [
     { "x": 720, "frame": "small", "perch": -207 },
