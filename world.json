@@ -27,7 +27,7 @@
     "minSpin": 8
   },
   "desks": { "left": 183, "right": 3177 },
-  "mailboxes": { "left": 254, "right": 3106 },
+  "mailboxes": { "left": 272, "right": 3088 },
   "trees": [
     { "x": 720, "frame": "small", "perch": -207 },
     { "x": 1680, "frame": "large", "perch": -285 },

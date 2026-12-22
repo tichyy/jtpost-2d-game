@@ -126,7 +126,7 @@ export class WorldView {
       frameRate: 6,
     });
     for (const side of sides) {
-      // Its door is on the mailbox's side, and the mailbox stands a bit in front of its corner.
+      // Its door is on the mailbox's side, and the mailbox stands just clear of its wall.
       const houseX = side === 'left' ? 148 : world.width - 148;
       this.scene.add.image(houseX, groundY, 'sprites', `house-${side}`).setOrigin(0.5, 1).setScale(2);
       const mailbox = this.scene.add.sprite(world.mailboxes[side], groundY, 'sprites', 'mail-6')
