@@ -111,6 +111,8 @@ export interface Yurt {
   step: number;
   // The next step's price for each player, while someone is asking for it.
   ask: ({ price: number } & Record<Side, YurtMark>) | null;
+  // Tintili each player has collected from it since the server started.
+  taken: Record<Side, number>;
 }
 
 export interface WriteRequest {

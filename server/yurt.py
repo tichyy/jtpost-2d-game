@@ -29,6 +29,9 @@ class Yurt:
     clock: Callable[[], float] = time.time
     # Who is asking for the next step, and for how many seconds more.
     asking: dict[str, float] = field(default_factory=dict)
+    # How many tintili each has collected since the server started: a rise shows both
+    # players the coins coming out.
+    taken: dict[str, int] = field(default_factory=lambda: {"left": 0, "right": 0})
 
     @property
     def finished(self) -> bool:
@@ -70,6 +73,10 @@ class Yurt:
             return int(self.clock())
         return self.since[side] + waiting * EARN_SECONDS
 
+    def collected(self, side: str, amount: int, since: int) -> None:
+        self.since[side] = since
+        self.taken[side] += amount
+
     def snapshot(self, coins: dict[str, int]) -> dict:
         """`coins`: what each player has. One who can't pay is never ready."""
         ask = None
@@ -81,4 +88,4 @@ class Yurt:
                     for side, amount in coins.items()
                 },
             }
-        return {"step": self.step, "ask": ask}
+        return {"step": self.step, "ask": ask, "taken": dict(self.taken)}

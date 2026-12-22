@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import world from '../../world.json';
 import coinUrl from '../../assets/ui/coin.png';
-import type { Yurt } from './protocol';
+import { CoinFlight, type Point } from './coin-flight';
+import { snapToGrid } from './pixel-grid';
+import type { Side, Yurt } from './protocol';
 import { YurtAsk } from './yurt-ask';
 
 // Behind the players (5), like the houses, and its dust just over it.
@@ -16,6 +18,10 @@ const askGap = 6;
 const lowAskGap = 16;
 const playerHeight = 68;
 const askDepth = 0.2;
+// Collected coins come out of the middle of the door, from the yurt's middle on the
+// ground, and fly in front of the players, behind the foreground trees (6).
+const door = { x: 36, y: -32 };
+const coinDepth = 5.5;
 
 /** The yurt the players build together (server/yurt.py), and its next step's price. */
 export class YurtView {
@@ -25,6 +31,8 @@ export class YurtView {
   private latest?: Yurt;
   // The step the price is for: kept while it fades out, though that is built by then.
   private askedStep = 0;
+  private flight = new CoinFlight();
+  private coins: Phaser.GameObjects.Image[] = [];
 
   private scene: Phaser.Scene;
   private groundY: number;
@@ -35,7 +43,7 @@ export class YurtView {
   }
 
   preload(): void {
-    this.scene.load.image('coin', coinUrl);
+    this.scene.load.spritesheet('coin', coinUrl, { frameWidth: 16, frameHeight: 16 });
   }
 
   create(): void {
@@ -54,6 +62,11 @@ export class YurtView {
 
   /** `fresh`: a new connection's first state, which only sets how far it is built. */
   record(yurt: Yurt, fresh: boolean): void {
+    if (!fresh && this.latest) {
+      for (const side of ['left', 'right'] as const) {
+        this.flight.start(side, yurt.taken[side] - this.latest.taken[side]);
+      }
+    }
     const built = !fresh && !!this.latest && yurt.step > this.latest.step;
     this.latest = yurt;
     // The welcome can come while the art is still loading: create() shows it then.
@@ -68,10 +81,26 @@ export class YurtView {
     this.yurt.setFrame(`yurt-${step + 1}`).setVisible(true);
   }
 
-  render(delta: number): void {
+  /** `player`: where a player is drawn, for collected coins to fly to. */
+  render(delta: number, player: (side: Side) => Point): void {
     const ask = this.latest?.ask ?? null;
     if (ask) this.askedStep = this.latest!.step;
     const height = 2 * heights[Math.min(this.askedStep, heights.length - 1)];
     this.ask.show(ask, world.yurt.x, this.groundY - height - (height < playerHeight ? lowAskGap : askGap), delta);
+    this.renderCoins(delta, player);
+  }
+
+  private renderCoins(delta: number, player: (side: Side) => Point): void {
+    this.flight.advance(delta);
+    const flying = this.flight.drawn({ x: world.yurt.x + door.x, y: this.groundY + door.y }, player);
+    while (this.coins.length < flying.length) {
+      this.coins.push(this.scene.add.image(0, 0, 'coin').setScale(2).setDepth(coinDepth));
+    }
+    const { zoom } = this.scene.cameras.main;
+    this.coins.forEach((image, i) => {
+      const coin = flying[i];
+      image.setVisible(!!coin);
+      if (coin) image.setFrame(coin.frame).setPosition(snapToGrid(coin.x, zoom), snapToGrid(coin.y, zoom));
+    });
   }
 }

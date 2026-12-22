@@ -761,7 +761,7 @@ class Game:
             if waiting := yurt.waiting(side):
                 since = yurt.since_after_collecting(side)
                 self.coins[side] = self.store.collect_yurt(side, waiting, since)
-                yurt.since[side] = since
+                yurt.collected(side, waiting, since)
             return
         yurt.ask(side)
         if not all(

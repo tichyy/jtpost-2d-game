@@ -47,7 +47,7 @@
           "body": "Ahoj!",
           "to": "",
           "from": "",
-          "date": "2026-12-22 00:50:17",
+          "date": "2026-12-22 11:16:12",
           "stamp": 1,
           "image": null
         }
@@ -69,7 +69,7 @@
           "body": "Ahoj!",
           "to": "",
           "from": "",
-          "date": "2026-12-22 00:50:17",
+          "date": "2026-12-22 11:16:12",
           "stamp": 1,
           "image": null
         }
@@ -171,6 +171,10 @@
           "price": 5,
           "left": "ready",
           "right": "waiting"
+        },
+        "taken": {
+          "left": 0,
+          "right": 0
         }
       }
     },
@@ -250,7 +254,11 @@
       },
       "yurt": {
         "step": 0,
-        "ask": null
+        "ask": null,
+        "taken": {
+          "left": 0,
+          "right": 0
+        }
       },
       "side": "right"
     },

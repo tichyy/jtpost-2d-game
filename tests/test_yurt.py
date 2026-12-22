@@ -71,7 +71,12 @@ def wait(game, seconds):
 
 
 def yurt(game):
-    return game.snapshot()["yurt"]
+    """How far it is built, and who is asking."""
+    return {key: game.snapshot()["yurt"][key] for key in ("step", "ask")}
+
+
+def taken(game):
+    return game.snapshot()["yurt"]["taken"]
 
 
 def test_it_starts_as_a_pile_of_logs_and_shows_no_price(game):
@@ -214,6 +219,18 @@ def test_finished_it_earns_each_by_the_hour(finished, clock):
     assert yurt(finished) == {"step": len(PRICES), "ask": None}
 
 
+def test_both_see_how_much_each_has_taken_out(finished, clock):
+    assert taken(finished) == {"left": 0, "right": 0}
+    clock.now += EARN_SECONDS * 3
+    press(finished, "left")
+    press(finished, "left")
+    assert taken(finished) == {"left": 3, "right": 0}
+    clock.now += EARN_SECONDS * 2
+    press(finished, "left")
+    press(finished, "right")
+    assert taken(finished) == {"left": 5, "right": 5}
+
+
 def test_it_earns_while_nobody_plays_and_the_server_is_down(finished, store, clock):
     clock.now += EARN_SECONDS * 7
     again = start(store, clock)
@@ -251,6 +268,7 @@ def test_a_failed_collection_can_be_tried_again(finished, store, clock, monkeypa
     monkeypatch.setattr(store, "_add_coins", broken)
     for _ in range(2):
         assert press(finished, "left")["type"] == "error"
+    assert taken(finished)["left"] == 0
     monkeypatch.undo()
     finished.yurt.clock = clock
     press(finished, "left")
