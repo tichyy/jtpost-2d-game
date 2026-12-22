@@ -9,9 +9,12 @@ const dustDepth = 0.1;
 // The dust's lowest puffs lie on row 100 of its 104-pixel frames: on the ground.
 const dustOrigin = { x: 0.5, y: 100 / 104 };
 // How tall the yurt is after each step, in art pixels; from the last of these on, its
-// full height. The price shows this many world units over it, behind the players.
+// full height. The price shows just over it, behind the players: this many
+// world units, and more while it is lower than they are, or they would hide the price.
 const heights = [20, 11, 19, 29, 43, 74];
 const askGap = 6;
+const lowAskGap = 16;
+const playerHeight = 68;
 const askDepth = 0.2;
 
 /** The yurt the players build together (server/yurt.py), and its next step's price. */
@@ -69,6 +72,6 @@ export class YurtView {
     const ask = this.latest?.ask ?? null;
     if (ask) this.askedStep = this.latest!.step;
     const height = 2 * heights[Math.min(this.askedStep, heights.length - 1)];
-    this.ask.show(ask, world.yurt.x, this.groundY - height - askGap, delta);
+    this.ask.show(ask, world.yurt.x, this.groundY - height - (height < playerHeight ? lowAskGap : askGap), delta);
   }
 }
