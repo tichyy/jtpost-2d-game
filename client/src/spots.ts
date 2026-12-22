@@ -1,9 +1,9 @@
 import world from '../../world.json';
 import type { Side } from './protocol';
 
-/** What interacting does: write at your desk, deliver at your partner's mailbox, or
- * check your own. */
-export type Action = 'write' | 'deliver' | 'mailbox';
+/** What interacting does: write at your desk, deliver at your partner's mailbox,
+ * check your own, or build the yurt (finished: collect what it earned you). */
+export type Action = 'write' | 'deliver' | 'mailbox' | 'yurt';
 
 /** Whether a player at (x, y) can use what stands at `spot`. */
 export function reaches(x: number, y: number, spot: number): boolean {
@@ -17,5 +17,6 @@ export function actionAt(side: Side, x: number, y: number, carrying: boolean): A
   if (reaches(x, y, world.desks[side])) return carrying ? null : 'write';
   if (reaches(x, y, world.mailboxes[partner])) return carrying ? 'deliver' : null;
   if (reaches(x, y, world.mailboxes[side])) return 'mailbox';
+  if (Math.abs(x - world.yurt.x) <= world.yurt.reach) return 'yurt';
   return null;
 }

@@ -113,6 +113,9 @@ class Dog:
     # Seconds left of crouching before a jump, and the speed it will leave the ground at.
     crouch: float = 0
     launch: float = 0
+    # Jumping for joy where it stands, before anything else: jumps still to come.
+    celebrating: bool = False
+    cheers: int = 0
     random: Random = field(default_factory=Random, repr=False)
     # Seconds of running left before the next hop.
     hop_in: float = 0
@@ -188,7 +191,8 @@ class Dog:
         self.fetching_for = self.thrower = thrower
         self.chase_in = REACTION_DELAY
         self.sitting = False
-        self.crouch = 0
+        if not self.celebrating:
+            self.crouch = 0
         # Busy now: a greeting that was due is not saved up for the end of the game.
         self.greet_in = None
 
@@ -204,7 +208,9 @@ class Dog:
         self.steps += 1
         dt = max(0.0, min(seconds, 0.05))
         self.was_connected, was_connected = connected, self.was_connected
-        if self.fetching and errand:
+        if self.celebrating:
+            look_x = self.cheer()
+        elif self.fetching and errand:
             look_x = self.run_errand(errand, dt)
         else:
             look_x = self.follow(owner_x, direction, connected, was_connected, dt)
@@ -239,6 +245,23 @@ class Dog:
         # Only now, facing where it will be drawn facing, is its mouth where it is.
         if errand:
             self.carry(errand.toy)
+
+    def celebrate(self, jumps: int = 2) -> None:
+        """Drop everything for `jumps` big jumps on the spot, then carry on."""
+        self.celebrating = True
+        self.cheers = jumps
+
+    def cheer(self) -> float:
+        """One jump after another; returns where it looks: the way it faces."""
+        self.halt()
+        self.sitting = False
+        if self.grounded:
+            if self.cheers:
+                self.cheers -= 1
+                self.jump(GREET_HEIGHT, CROUCH + PUSH)
+            else:
+                self.celebrating = False
+        return self.x + (-1 if self.flip_x else 1)
 
     def follow(
         self,

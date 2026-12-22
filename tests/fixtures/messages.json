@@ -47,7 +47,7 @@
           "body": "Ahoj!",
           "to": "",
           "from": "",
-          "date": "2026-12-15 11:31:12",
+          "date": "2026-12-22 00:50:17",
           "stamp": 1,
           "image": null
         }
@@ -69,7 +69,7 @@
           "body": "Ahoj!",
           "to": "",
           "from": "",
-          "date": "2026-12-15 11:31:12",
+          "date": "2026-12-22 00:50:17",
           "stamp": 1,
           "image": null
         }
@@ -96,7 +96,7 @@
       "players": [
         {
           "side": "left",
-          "x": 112,
+          "x": 1680,
           "y": 0,
           "vy": 0,
           "facing": 1,
@@ -112,7 +112,7 @@
         },
         {
           "side": "right",
-          "x": 3248,
+          "x": 3177,
           "y": 0,
           "vy": 0,
           "facing": -1,
@@ -124,11 +124,11 @@
           "connected": true,
           "coins": 0,
           "carrying": false,
-          "unread": 0
+          "unread": 1
         }
       ],
       "dog": {
-        "x": 60,
+        "x": 131,
         "y": 0,
         "jumpFrame": 0,
         "moving": false,
@@ -140,15 +140,15 @@
         "step": 1
       },
       "toy": {
-        "x": 160,
+        "x": 231,
         "y": 0,
-        "frame": 1,
+        "frame": 3,
         "step": 1,
-        "holder": null
+        "holder": "left"
       },
       "duck": {
-        "x": 2640,
-        "y": -201,
+        "x": 720,
+        "y": -207,
         "pose": "sit",
         "flipX": false,
         "step": 1
@@ -163,6 +163,14 @@
           "best": 0,
           "newBest": false,
           "x": 0.0
+        }
+      },
+      "yurt": {
+        "step": 0,
+        "ask": {
+          "price": 5,
+          "left": "ready",
+          "right": "waiting"
         }
       }
     },
@@ -171,7 +179,7 @@
       "players": [
         {
           "side": "left",
-          "x": 112,
+          "x": 183,
           "y": 0,
           "vy": 0,
           "facing": 1,
@@ -187,7 +195,7 @@
         },
         {
           "side": "right",
-          "x": 3248,
+          "x": 3177,
           "y": 0,
           "vy": 0,
           "facing": -1,
@@ -203,7 +211,7 @@
         }
       ],
       "dog": {
-        "x": 60,
+        "x": 131,
         "y": 0,
         "jumpFrame": 0,
         "moving": false,
@@ -215,15 +223,15 @@
         "step": 0
       },
       "toy": {
-        "x": 160,
+        "x": 231,
         "y": 0,
         "frame": 1,
         "step": 0,
         "holder": null
       },
       "duck": {
-        "x": 2640,
-        "y": -201,
+        "x": 720,
+        "y": -207,
         "pose": "sit",
         "flipX": false,
         "step": 0
@@ -239,6 +247,10 @@
           "newBest": false,
           "x": 0.0
         }
+      },
+      "yurt": {
+        "step": 0,
+        "ask": null
       },
       "side": "right"
     },

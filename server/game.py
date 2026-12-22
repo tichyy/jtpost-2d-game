@@ -20,6 +20,7 @@ from .duck import Duck, scares
 from .rally import Rally
 from .toy import Toy
 from .world import WORLD
+from .yurt import PRICES, Yurt
 from .closes import REPLACED, RESYNC
 from .images import IMAGE_ID
 from .store import Store, session_owner
@@ -224,6 +225,7 @@ class Game:
         self.rally = Rally(best=store.best_streak())
         self.coins = {side: store.coins(side) for side in SIDES}
         self.season = store.season() % len(SEASONS)
+        self.yurt = Yurt(*store.yurt())
         self.world_credit = 0.0
         self.mail = {side: store.summary(side) for side in SIDES}
         self.last_tick: float | None = None
@@ -260,6 +262,7 @@ class Game:
             "duck": self.duck.snapshot(),
             "season": SEASONS[self.season],
             "rally": self.rally.snapshot(),
+            "yurt": self.yurt.snapshot(self.coins),
         }
 
     def step(self, seconds: float = 1 / WORLD["tickRate"]) -> None:
@@ -294,7 +297,7 @@ class Game:
         self.step_world(seconds)
 
     def step_world(self, seconds: float) -> None:
-        """Advance the dog, its toy and the duck, which run on the clock, not on inputs."""
+        """Advance the dog, its toy, the duck and the yurt, which run on the clock, not on inputs."""
         self.world_credit = min(
             MAX_WORLD_CATCH_UP, self.world_credit + seconds * WORLD["tickRate"]
         )
@@ -304,6 +307,7 @@ class Game:
             self.toy.update(1 / WORLD["tickRate"])
             self.duck.update(1 / WORLD["tickRate"])
             self.rally.update(self.toy)
+            self.yurt.update(1 / WORLD["tickRate"], self.at_yurt)
             self.dog.update(
                 owner.x,
                 owner.facing if owner.moving else 0,
@@ -479,6 +483,9 @@ class Game:
         """What interacting does where the player at `side` stands (see action_at)."""
         player = self.players[side]
         return action_at(side, player.x, player.y, self.mail[side]["carrying"])
+
+    def at_yurt(self, side: str) -> bool:
+        return side in self.peers and self.action(side) == "yurt"
 
     def at_desk(self, side: str) -> bool:
         player = self.players[side]
@@ -725,7 +732,7 @@ class Game:
         return {"type": "dropped"}
 
     def interact(self, side: str, _message: dict, _token: str | None) -> dict | None:
-        """Use whatever is in reach: the desk, the partner's mailbox or your own."""
+        """Use whatever is in reach: the desk, the partner's mailbox, your own or the yurt."""
         partner = other(side)
         action = self.action(side)
         if action == "write":
@@ -742,7 +749,35 @@ class Game:
             self.use_mailbox(side)
             cards = self.store.inbox(side)
             return {"type": "mailbox", "postcards": cards} if cards else None
+        if action == "yurt":
+            self.use_yurt(side)
         return None
+
+    def use_yurt(self, side: str) -> None:
+        """Ask for the yurt's next step, building it if both players have asked and can
+        pay; or, once it is finished, collect what it has earned `side`."""
+        yurt = self.yurt
+        if yurt.finished:
+            if waiting := yurt.waiting(side):
+                since = yurt.since_after_collecting(side)
+                self.coins[side] = self.store.collect_yurt(side, waiting, since)
+                yurt.since[side] = since
+            return
+        yurt.ask(side)
+        if not all(
+            builder in yurt.asking
+            and self.at_yurt(builder)
+            and self.coins[builder] >= yurt.price
+            for builder in SIDES
+        ):
+            return
+        step = yurt.step + 1
+        finishes = step == len(PRICES)
+        since = dict.fromkeys(SIDES, int(yurt.clock())) if finishes else {}
+        self.coins = self.store.build_yurt(step, yurt.price, since)
+        yurt.built(step, since)
+        if finishes:
+            self.dog.celebrate()
 
 
 def reaches(x: float, y: float, spot: float) -> bool:
@@ -752,15 +787,18 @@ def reaches(x: float, y: float, spot: float) -> bool:
 
 def action_at(side: str, x: float, y: float, carrying: bool) -> str | None:
     """What interacting does for the player at `side` standing at (x, y): "write" at
-    their desk, "deliver" at their partner's mailbox with a postcard to deliver, or
-    "mailbox" at their own. The first in reach decides. client/src/spots.ts decides
-    the same way; tests/test_spot_parity.py keeps them in step."""
+    their desk, "deliver" at their partner's mailbox with a postcard to deliver,
+    "mailbox" at their own, or "yurt" anywhere along the yurt, mid-jump too. The first
+    in reach decides. client/src/spots.ts decides the same way;
+    tests/test_spot_parity.py keeps them in step."""
     if reaches(x, y, WORLD["desks"][side]):
         return None if carrying else "write"
     if reaches(x, y, WORLD["mailboxes"][other(side)]):
         return "deliver" if carrying else None
     if reaches(x, y, WORLD["mailboxes"][side]):
         return "mailbox"
+    if abs(x - WORLD["yurt"]["x"]) <= WORLD["yurt"]["reach"]:
+        return "yurt"
     return None
 
 

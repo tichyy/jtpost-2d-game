@@ -102,6 +102,17 @@ export interface Rally {
   end: { serial: number; streak: number; best: number; newBest: boolean; x: number };
 }
 
+/** Whether a player is asking for the yurt's next step and can pay for it. */
+export type YurtMark = 'waiting' | 'ready';
+
+/** The yurt the players build together, kept by the server (server/yurt.py). */
+export interface Yurt {
+  // Steps built: 0, a pile of logs, to 12, finished.
+  step: number;
+  // The next step's price for each player, while someone is asking for it.
+  ask: ({ price: number } & Record<Side, YurtMark>) | null;
+}
+
 export interface WriteRequest {
   type: 'write';
   requestId: string;
@@ -152,8 +163,8 @@ export type ClientMessage =
   | WriteRequest;
 
 export type Message =
-  | { type: 'welcome'; side: Side; players: Player[]; dog: Dog; toy: Toy; duck: Duck; season: Season; rally: Rally }
-  | { type: 'state'; players: Player[]; dog: Dog; toy: Toy; duck: Duck; season: Season; rally: Rally }
+  | { type: 'welcome'; side: Side; players: Player[]; dog: Dog; toy: Toy; duck: Duck; season: Season; rally: Rally; yurt: Yurt }
+  | { type: 'state'; players: Player[]; dog: Dog; toy: Toy; duck: Duck; season: Season; rally: Rally; yurt: Yurt }
   // The names on this home's last postcard, to start the next one with.
   | { type: 'compose'; to: string; from: string }
   | { type: 'written'; requestId?: string }

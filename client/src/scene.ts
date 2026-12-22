@@ -14,6 +14,8 @@ import type { UI } from './ui';
 
 // Popups start this many world units above the toy, clear of the hand holding it.
 const popupLift = 6;
+// The yurt's steps, all of them built (server/yurt.py, PRICES).
+const yurtSteps = 12;
 
 export class WorldScene extends Phaser.Scene {
   private view = new WorldView(this);
@@ -28,6 +30,7 @@ export class WorldScene extends Phaser.Scene {
   private rallyFeed = new RallyFeed();
   private dogMood = new DogMood();
   private rallyPopups?: RallyPopups;
+  private yurtFinished = false;
 
   private connection: Connection;
   private ui: UI;
@@ -82,6 +85,8 @@ export class WorldScene extends Phaser.Scene {
     const fresh = message.type === 'welcome';
     this.ui.setCoins(own.coins, fresh);
     this.view.recordWorld(message.dog, message.toy, message.duck, fresh);
+    this.view.recordYurt(message.yurt, fresh);
+    this.yurtFinished = message.yurt.step === yurtSteps;
     this.view.setSeason(message.season, fresh);
     this.dogMood.observe(message.rally, message.toy, performance.now(), fresh, message.dog);
     for (const event of this.rallyFeed.observe(message.rally, fresh)) {
@@ -187,6 +192,7 @@ export class WorldScene extends Phaser.Scene {
     // The camera first: the held toy is placed from where the pointer is in the world.
     this.view.followPlayer(pose.x);
     this.view.renderDuck(delta);
+    this.view.renderYurt(delta);
     this.view.renderSeason();
     this.updateHand(delta);
     this.rallyPopups?.render(point => this.view.toyOnPage(point, popupLift));
@@ -222,6 +228,7 @@ export class WorldScene extends Phaser.Scene {
       write: 'Write a postcard',
       deliver: 'Deliver your postcard',
       mailbox: own.unread ? 'Read your mail' : 'Check your mailbox',
+      yurt: this.yurtFinished ? 'Check the yurt' : 'Chip in',
     };
     const action = this.action();
     this.ui.setHint(this.ui.captured || !action ? '' : hints[action]);

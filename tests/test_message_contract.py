@@ -55,6 +55,8 @@ def examples() -> dict:
         keep(game.chat.sync())  # As a player joining now gets it: with a line in it.
         act("left", {"type": "grab", "requestId": "1"})
         act("left", {"type": "teleport", "requestId": REQUEST_ID})
+        act("left", {"type": "interact"}, WORLD["yurt"]["x"])
+        keep(game.snapshot())  # With the yurt's next step asked for.
         keep({"type": "occupied"})  # Sent by app.py, before it closes the socket.
         store.close()
     return {

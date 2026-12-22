@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import world from '../../world.json';
-import type { Direction, Dog, Duck, Motion, Player, Season, Side, Toy } from './protocol';
+import type { Direction, Dog, Duck, Motion, Player, Season, Side, Toy, Yurt } from './protocol';
 import { createRepeatingLayer, type RepeatingLayer } from './repeating-layer';
 import { Viewport, type ViewLayout } from './viewport';
 import { StepPlayback } from './step-playback';
@@ -9,6 +9,7 @@ import { cursorArt, seasonArt, type SceneryLayer } from './art';
 import { SeasonFade, rememberSeason, rememberedSeason } from './season-fade';
 import { WinterChill } from './winter-chill';
 import { DuckView } from './duck-view';
+import { YurtView } from './yurt-view';
 import type { Speaker } from './bubble-layout';
 import type { BubbleAnchor, BubbleHole } from './chat-ui';
 import { snapFollowerX, snapToGrid } from './pixel-grid';
@@ -86,6 +87,7 @@ export class WorldView {
   private dogX?: number;
   private partner = new PartnerPlayback();
   private duck: DuckView;
+  private yurt: YurtView;
   private scenery = new Map<Season, Scenery>();
   private seasonFade = new SeasonFade();
   /** The characters' and buildings' art, colder in winter. */
@@ -98,11 +100,13 @@ export class WorldView {
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
     this.duck = new DuckView(scene, groundY);
+    this.yurt = new YurtView(scene, groundY);
   }
 
   preload(onLoadError: () => void): void {
     this.scene.load.atlas('sprites', spritesImage, spritesData);
     this.duck.preload();
+    this.yurt.preload();
     for (const [name, url] of Object.entries(cursorArt)) {
       this.scene.load.image(`cursor-${name}`, url);
     }
@@ -120,6 +124,7 @@ export class WorldView {
     this.winter = new WinterChill(['sprites', 'duck'].map(key => this.scene.textures.get(key).source[0]));
     this.renderSeason();
     this.duck.create();
+    this.yurt.create();
 
     this.scene.anims.create({
       key: 'mail-use', frames: Array.from({ length: 6 }, (_, i) => ({ key: 'sprites', frame: `mail-${i + 1}` })),
@@ -343,6 +348,14 @@ export class WorldView {
     this.dogPlayback.push(dog, reset);
     this.toyPlayback.push(toy, reset);
     this.duck.record(duck, reset);
+  }
+
+  recordYurt(yurt: Yurt, fresh: boolean): void {
+    this.yurt.record(yurt, fresh);
+  }
+
+  renderYurt(delta: number): void {
+    this.yurt.render(delta);
   }
 
   renderDuck(delta: number): void {

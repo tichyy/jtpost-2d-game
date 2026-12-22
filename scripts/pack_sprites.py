@@ -45,6 +45,12 @@ def sources() -> dict[str, Path]:
                 frames[f"{side}-{str(backpack).lower()}-{frame}"] = (
                     ASSETS / f"player/{folder}/{action}/player{frame}.png"
                 )
+    # The yurt, from a pile of logs to finished, and the dust and sparkles of a step
+    # (its seventh frame is empty: the end).
+    for frame in range(1, 14):
+        frames[f"yurt-{frame}"] = ASSETS / f"buildings/yurt-build/yurt_build_{frame}.png"
+    for frame in range(1, 7):
+        frames[f"yurt-upgrade-{frame}"] = ASSETS / f"buildings/yurt-upgrade/yurt_upgrade_{frame}.png"
     for frame in range(1, 7):
         frames[f"mail-{frame}"] = ASSETS / f"mailbox/mailbox-close-anim0{frame}.png"
     return frames

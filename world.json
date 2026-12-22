@@ -28,9 +28,10 @@
   },
   "desks": { "left": 183, "right": 3177 },
   "mailboxes": { "left": 272, "right": 3088 },
+  "yurt": { "x": 1680, "reach": 100 },
   "trees": [
     { "x": 720, "frame": "small", "perch": -207 },
-    { "x": 1680, "frame": "large", "perch": -285 },
+    { "x": 1300, "frame": "large", "perch": -285 },
     { "x": 2640, "frame": "small", "perch": -207 }
   ]
 }

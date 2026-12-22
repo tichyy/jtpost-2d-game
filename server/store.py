@@ -172,6 +172,43 @@ class Store:
             coins = self._add_coins(side, -cost)
         return season, coins
 
+    def yurt(self) -> tuple[int, dict[str, int]]:
+        """How many steps of the yurt are built and, once it is finished, when each
+        player's earning counts from (see server/yurt.py)."""
+        rows = self.db.execute("SELECT name, value FROM records WHERE name LIKE 'yurt_%'")
+        records = {row["name"]: row["value"] for row in rows}
+        since = {
+            side: records[f"yurt_since_{side}"]
+            for side in ("left", "right")
+            if f"yurt_since_{side}" in records
+        }
+        return records.get("yurt_step", 0), since
+
+    def build_yurt(self, step: int, price: int, since: dict[str, int]) -> dict[str, int]:
+        """Record the yurt built up to `step`, both players paying `price`: all of it or
+        nothing. `since`: when their earning starts, if that finished it. Returns what
+        each player has left."""
+        with self.db:
+            self._set_record("yurt_step", step)
+            for side, moment in since.items():
+                self._set_record(f"yurt_since_{side}", moment)
+            return {side: self._add_coins(side, -price) for side in ("left", "right")}
+
+    def collect_yurt(self, side: str, amount: int, since: int) -> int:
+        """Give `side` the `amount` the yurt earned them, their earning now counting
+        from `since`: both or neither. Returns how many they have now."""
+        with self.db:
+            self._set_record(f"yurt_since_{side}", since)
+            return self._add_coins(side, amount)
+
+    def _set_record(self, name: str, value: int) -> None:
+        """Inside a transaction already open."""
+        self.db.execute(
+            """INSERT INTO records (name, value) VALUES (?, ?)
+               ON CONFLICT (name) DO UPDATE SET value = excluded.value""",
+            (name, value),
+        )
+
     def completed_write(self, owner: str, request_id: str, payload_hash: str) -> bool:
         row = self.db.execute(
             "SELECT payload_hash FROM postcards WHERE request_owner = ? AND request_id = ?",

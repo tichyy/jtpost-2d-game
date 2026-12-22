@@ -30,6 +30,12 @@ def cases() -> list[list]:
                     for y in (0, -radius / 2, -radius):
                         x = spot + offset
                         rows.append([side, x, y, carrying, action_at(side, x, y, carrying)])
+            # Along the yurt, however high the jump.
+            yurt = WORLD["yurt"]
+            for offset in (0, -yurt["reach"], yurt["reach"], -yurt["reach"] - 1, yurt["reach"] + 1):
+                for y in (0, -88):
+                    x = yurt["x"] + offset
+                    rows.append([side, x, y, carrying, action_at(side, x, y, carrying)])
     return rows
 
 
@@ -38,7 +44,7 @@ def test_server_rules_match_the_shared_fixture():
 
 
 def test_the_fixture_exercises_every_action_and_none():
-    assert {row[-1] for row in cases()} == {"write", "deliver", "mailbox", None}
+    assert {row[-1] for row in cases()} == {"write", "deliver", "mailbox", "yurt", None}
 
 
 if __name__ == "__main__":
