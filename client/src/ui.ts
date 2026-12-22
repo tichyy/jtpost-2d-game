@@ -142,6 +142,8 @@ export class UI {
     this.setCoins(0, true);
     this.chat = new ChatUI(document.getElementById('game')!, send, () => this.events.dispatchEvent(new Event('capturechange')), usingTouch);
     root.append(this.panel);
+    // A click leaves no focus on a button: the next key, to walk, would outline it.
+    this.gameplay.addEventListener('mousedown', event => event.preventDefault());
     const chatButton = root.querySelector<HTMLButtonElement>('#chat-button')!;
     // Keep the chat field focused through the tap, so the button can close it too.
     chatButton.addEventListener('pointerdown', event => event.preventDefault());
@@ -151,8 +153,8 @@ export class UI {
     this.hint.onclick = () => this.interact();
     // Played by touch, there are no keyboard shortcuts to show.
     const label = () => {
-      this.galleryButton.textContent = usingTouch() ? 'Received postcards' : 'F · Received postcards';
-      this.dropButton.textContent = usingTouch() ? 'Hold to drop postcard' : 'Hold Q · Drop postcard';
+      this.galleryButton.textContent = usingTouch() ? 'Received postcards' : 'F Received postcards';
+      this.dropButton.textContent = usingTouch() ? 'Hold to drop postcard' : 'Hold Q to drop postcard';
     };
     label();
     onInputModeChange(label);
@@ -334,7 +336,7 @@ export class UI {
   /** What the interact key would do here ('' for nothing): the key is named only
    * for a keyboard. */
   setHint(text: string): void {
-    const label = usingTouch() || !text ? text : `E · ${text}`;
+    const label = usingTouch() || !text ? text : `E ${text}`;
     if (this.hint.hidden !== !text) this.hint.hidden = !text;
     if (this.hint.textContent !== label) this.hint.textContent = label;
   }
