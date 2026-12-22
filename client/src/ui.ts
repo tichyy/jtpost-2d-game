@@ -151,8 +151,8 @@ export class UI {
     this.hint.onclick = () => this.interact();
     // Played by touch, there are no keyboard shortcuts to show.
     const label = () => {
-      this.galleryButton.textContent = usingTouch() ? 'Received postcards' : 'F · Received postcards';
-      this.dropButton.textContent = usingTouch() ? 'Hold to drop postcard' : 'Hold Q · Drop postcard';
+      this.galleryButton.textContent = usingTouch() ? 'Received postcards' : 'F Received postcards';
+      this.dropButton.textContent = usingTouch() ? 'Hold to drop postcard' : 'Hold Q to drop postcard';
     };
     label();
     onInputModeChange(label);
@@ -334,7 +334,7 @@ export class UI {
   /** What the interact key would do here ('' for nothing): the key is named only
    * for a keyboard. */
   setHint(text: string): void {
-    const label = usingTouch() || !text ? text : `E · ${text}`;
+    const label = usingTouch() || !text ? text : `E ${text}`;
     if (this.hint.hidden !== !text) this.hint.hidden = !text;
     if (this.hint.textContent !== label) this.hint.textContent = label;
   }

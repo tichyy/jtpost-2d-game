@@ -18,7 +18,7 @@ test('a rally of three or more says how it went where it ended', () => {
   const feed = new RallyFeed();
   feed.observe(rally(3, 12), true);
   assert.deepEqual(feed.observe(rally(0, 12, ended(1, 3, 12, false, 640)), false),
-    [{ kind: 'end', text: 'streak: 3 · best: 12', x: 640 }]);
+    [{ kind: 'end', text: 'streak: 3, best: 12', x: 640 }]);
   feed.observe(rally(13, 13, ended(1, 3, 12)), false);
   assert.deepEqual(feed.observe(rally(0, 13, ended(2, 13, 13, true, 80)), false),
     [{ kind: 'end', text: 'new best: 13!', x: 80 }]);

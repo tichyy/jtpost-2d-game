@@ -10,7 +10,7 @@ export const endShownFrom = 3;
 
 /** What a rally that ended says. */
 export function endText(end: Rally['end']): string {
-  return end.newBest ? `new best: ${end.streak}!` : `streak: ${end.streak} · best: ${end.best}`;
+  return end.newBest ? `new best: ${end.streak}!` : `streak: ${end.streak}, best: ${end.best}`;
 }
 
 /** Turns the server's rally, state by state, into what happened since the last one. */
