@@ -142,6 +142,8 @@ export class UI {
     this.setCoins(0, true);
     this.chat = new ChatUI(document.getElementById('game')!, send, () => this.events.dispatchEvent(new Event('capturechange')), usingTouch);
     root.append(this.panel);
+    // A click leaves no focus on a button: the next key, to walk, would outline it.
+    this.gameplay.addEventListener('mousedown', event => event.preventDefault());
     const chatButton = root.querySelector<HTMLButtonElement>('#chat-button')!;
     // Keep the chat field focused through the tap, so the button can close it too.
     chatButton.addEventListener('pointerdown', event => event.preventDefault());
