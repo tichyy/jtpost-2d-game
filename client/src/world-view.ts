@@ -355,11 +355,7 @@ export class WorldView {
   }
 
   renderYurt(delta: number): void {
-    // To the middle of a player, who is 68 world units tall.
-    this.yurt.render(delta, side => {
-      const { x, y } = this.sprites.get(side)!;
-      return { x, y: y - 34 };
-    });
+    this.yurt.render(delta);
   }
 
   renderDuck(delta: number): void {
