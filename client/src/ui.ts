@@ -1,4 +1,4 @@
-import type { ClientMessage, Postcard, Side, Stamp } from './protocol';
+import { stamps, type ClientMessage, type Postcard, type Side, type Stamp } from './protocol';
 import type { Connection } from './connection';
 import { ChatUI } from './chat-ui';
 import { artPixels, paintBubble, tailHeight, tipInset } from './bubble-art';
@@ -7,7 +7,7 @@ import { PhotoEditor } from './photo-editor';
 import { PostcardOutbox } from './postcard-outbox';
 import { GalleryPaging } from './gallery-paging';
 import { pinchedWidth, scrollAround } from './card-zoom';
-import { postcardArt, stampArt } from './art';
+import { lockedStampArt, postcardArt, stampArt } from './art';
 import world from '../../world.json';
 import { onInputModeChange, usingTouch } from './input-mode';
 
@@ -28,6 +28,8 @@ interface LibraryPages {
 const COIN_REST_MS = 300;
 /** The two turns, timed here only where reduced motion leaves the coin still. */
 const COIN_SPIN_MS = 1440;
+/** A notice anchored at this height is just over the head of a player standing there. */
+export const overHead = 28;
 /** How long an error in the postcard form shows before it fades away. */
 const FORM_ERROR_MS = 4000;
 
@@ -49,14 +51,16 @@ export class UI {
   private coinChanging = false;
   private toastTimer?: number;
   private toastAnimation?: Animation;
-  private noticeWorldPosition?: { x: number; y: number };
+  private noticeWorldPosition?: () => { x: number; y: number };
   /** Horizontal shift that kept the message on screen when it appeared, in CSS pixels. */
   private noticeShift?: number;
+  private noticeLift?: number;
   private events = new EventTarget();
   private outbox: PostcardOutbox;
   private photo?: PhotoEditor;
   private side?: Side;
   private updateCompose?: () => void;
+  private ownStamps: Stamp[] = [];
   private caretCleanup?: () => void;
   private scaleCleanup?: () => void;
   /** Rescale the text side now, not after the next layout, once the card's width is set. */
@@ -352,7 +356,7 @@ export class UI {
   }
 
   get noticeAnchor(): { x: number; y: number } | undefined {
-    return this.notice.textContent ? this.noticeWorldPosition : undefined;
+    return this.notice.textContent ? this.noticeWorldPosition?.() : undefined;
   }
 
   positionNotice(x: number, y: number): void {
@@ -364,7 +368,22 @@ export class UI {
     // with its object and slides off with it as the player walks away.
     this.noticeShift ??= Math.max(halfWidth + 16, Math.min(bounds.width - halfWidth - 16, left)) - left;
     this.notice.style.left = `${left + this.noticeShift}px`;
-    this.notice.style.top = `${Math.max(height + 16, Math.min(bounds.height - 16, y - bounds.top))}px`;
+    this.noticeLift ??= this.liftOverChat(y - height, y);
+    const top = y - this.noticeLift - bounds.top;
+    this.notice.style.top = `${Math.max(height + 16, Math.min(bounds.height - 16, top))}px`;
+  }
+
+  /** How far up the notice, between `top` and `bottom`, has to go to clear the speech
+   * bubbles it would cover. */
+  private liftOverChat(top: number, bottom: number): number {
+    const { left, right } = this.notice.getBoundingClientRect();
+    let lift = 0;
+    for (const bubble of document.querySelectorAll('.chat-bubble')) {
+      const box = bubble.getBoundingClientRect();
+      if (!box.height || box.right <= left || box.left >= right || box.top >= bottom || box.bottom <= top) continue;
+      lift = Math.max(lift, bottom - box.top + 8);
+    }
+    return lift;
   }
 
   openLibrary(): void {
@@ -390,13 +409,16 @@ export class UI {
     }, 1000);
   }
 
-  toast(text: string, anchor?: { x: number; y: number }): void {
+  /** `anchor`: where it stands in the world, asked again each frame if it moves; `overChat`: raised clear of speech there.
+   * It shows for `shownFor` ms before it fades. */
+  toast(text: string, anchor?: { x: number; y: number } | (() => { x: number; y: number }), { shownFor = 4500, overChat = false } = {}): void {
     clearTimeout(this.toastTimer);
     const opacity = getComputedStyle(this.notice).opacity;
     const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
     this.toastAnimation?.cancel();
-    this.noticeWorldPosition = anchor ? { ...anchor } : undefined;
+    this.noticeWorldPosition = typeof anchor === 'object' ? () => anchor : anchor;
     this.noticeShift = undefined;
+    this.noticeLift = overChat ? undefined : 0;
     if (!anchor) {
       this.notice.style.left = '';
       this.notice.style.top = '';
@@ -413,7 +435,7 @@ export class UI {
       void fade.finished.then(() => {
         if (this.toastAnimation === fade) this.notice.textContent = '';
       }).catch(() => {}); // A replacement message cancels the outgoing fade.
-    }, 4500);
+    }, shownFor);
   }
 
   compose(address: { to: string; from: string }): void {
@@ -434,7 +456,18 @@ export class UI {
     this.pinchToZoom(form);
     const pack = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
     const preview = form.querySelector<HTMLElement>('.postcard-stamp')!;
+    const stampInputs = [...form.querySelectorAll<HTMLInputElement>('[name="stamp"]')];
     const update = () => {
+      for (const input of stampInputs) {
+        const value = Number(input.value) as Stamp;
+        const locked = !this.ownStamps.includes(value);
+        // A draft can hold a stamp from before stamps were earned.
+        if (locked) input.checked = false;
+        input.disabled = locked || this.submitting;
+        input.toggleAttribute('data-locked', locked);
+        input.style.backgroundImage = `url('${locked ? lockedStampArt : stampArt[value]}')`;
+        input.setAttribute('aria-label', locked ? 'Locked stamp' : `Stamp ${value}`);
+      }
       const selected = form.querySelector<HTMLInputElement>('[name="stamp"]:checked');
       const stamp = selected ? Number(selected.value) as Stamp : null;
       this.outbox.saveDraft({ title: title.value, body: textarea.value, stamp, to: to.value, from: from.value });
@@ -450,7 +483,6 @@ export class UI {
       // 5 tintili...") must not make them blink. Their handlers ignore them meanwhile.
       pack.disabled = !photo.ready || !textarea.value.trim() || !selected;
       for (const field of fields) field.readOnly = this.submitting;
-      for (const input of form.querySelectorAll<HTMLInputElement>('[name="stamp"]')) input.disabled = this.submitting;
       photo.locked = this.submitting;
       photo.render();
     };
@@ -468,7 +500,7 @@ export class UI {
         title.value = '';
         textarea.value = '';
         title.style.fontSize = textarea.style.fontSize = '';
-        for (const input of form.querySelectorAll<HTMLInputElement>('[name="stamp"]')) input.checked = false;
+        for (const input of stampInputs) input.checked = false;
       }
       this.hideFormError();
       update();
@@ -490,6 +522,13 @@ export class UI {
       update();
     };
     if (!usingTouch()) textarea.focus();
+  }
+
+  /** The stamps you have earned, from each state: an open postcard form offers them. */
+  setStamps(earned: Stamp[]): void {
+    if (earned.join() === this.ownStamps.join()) return;
+    this.ownStamps = earned;
+    this.updateCompose?.();
   }
 
   /**
@@ -573,7 +612,7 @@ export class UI {
     if (start < 0) {
       if (this.libraryReader) this.panel.close();
       this.toast('Nothing to see here yet...',
-        this.side ? { x: world.desks[this.side], y: 28 } : undefined);
+        this.side ? { x: world.desks[this.side], y: overHead } : undefined);
       return;
     }
     const turnPage = (target: number): boolean => {
@@ -727,9 +766,8 @@ export class UI {
         <input class="postcard-photo-input" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" hidden ${writing ? '' : 'disabled'}>
         <p class="postcard-photo-status" role="status" aria-live="polite" hidden></p>
         ${writing ? `<div class="postcard-stamps" role="group" aria-label="Choose a stamp">
-          ${([1, 2, 3] as const).map(value => `<input type="radio" name="stamp" value="${value}"
-            aria-label="Stamp ${value}" ${value === stamp ? 'checked' : ''}
-            style="background-image: url('${stampArt[value]}')">`).join('')}
+          ${stamps.map(value => `<input type="radio" name="stamp" value="${value}"
+            ${value === stamp ? 'checked' : ''}>`).join('')}
         </div><p id="form-error" role="alert"></p>` : `<div class="postcard-navigation" aria-label="Mailbox navigation">
           <button type="button" class="postcard-previous" aria-label="Previous postcard" disabled></button>
           <button type="button" class="postcard-next" aria-label="Next postcard" disabled></button>

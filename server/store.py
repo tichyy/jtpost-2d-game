@@ -48,7 +48,31 @@ class Store:
                                    value INTEGER NOT NULL
                                )""")
             self.db.execute("PRAGMA user_version = 4")
+        if version < 5:
+            self._migrate_to_v5()
         self.db.commit()
+
+    def _migrate_to_v5(self) -> None:
+        """Stamps are earned. All of it or nothing: it rewrites a column of every card."""
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            self.db.execute("""CREATE TABLE IF NOT EXISTS stamps (
+                                   side TEXT NOT NULL CHECK (side IN ('left', 'right')),
+                                   stamp INTEGER NOT NULL,
+                                   PRIMARY KEY (side, stamp)
+                               )""")
+            # Everyone starts with the flower (2), and those who had finished the yurt
+            # (12 steps) earned its stamp (5).
+            self.db.execute("INSERT OR IGNORE INTO stamps VALUES ('left', 2), ('right', 2)")
+            self.db.execute("""INSERT OR IGNORE INTO stamps SELECT side, 5 FROM records,
+                                   (SELECT 'left' AS side UNION SELECT 'right')
+                               WHERE name = 'yurt_step' AND value >= 12""")
+            # The column only allowed stamps 1 to 3, and a CHECK can't be altered.
+            self.db.execute("ALTER TABLE postcards ADD COLUMN new_stamp INTEGER NOT NULL DEFAULT 1")
+            self.db.execute("UPDATE postcards SET new_stamp = stamp")
+            self.db.execute("ALTER TABLE postcards DROP COLUMN stamp")
+            self.db.execute("ALTER TABLE postcards RENAME COLUMN new_stamp TO stamp")
+            self.db.execute("PRAGMA user_version = 5")
 
     def _migrate_to_v1(self) -> None:
         """Bring any pre-versioning database (including an empty one) to schema 1."""
@@ -154,14 +178,30 @@ class Store:
             (f"coins_{side}", amount),
         ).fetchone()["value"]
 
+    def stamps(self, side: str) -> list[int]:
+        """The stamps the player at `side` has earned."""
+        rows = self.db.execute("SELECT stamp FROM stamps WHERE side = ? ORDER BY stamp", (side,))
+        return [row["stamp"] for row in rows]
+
+    def earn_stamp(self, side: str, stamp: int) -> None:
+        with self.db:
+            self._earn_stamp(side, stamp)
+
+    def _earn_stamp(self, side: str, stamp: int) -> None:
+        """earn_stamp, inside a transaction already open. Having it already is fine."""
+        self.db.execute("INSERT OR IGNORE INTO stamps VALUES (?, ?)", (side, stamp))
+
     def season(self) -> int:
         """Which season it is, counted from the first."""
         row = self.db.execute("SELECT value FROM records WHERE name = 'season'").fetchone()
         return row["value"] if row else 0
 
-    def next_season(self, side: str, cost: int, seasons: int) -> tuple[int, int]:
+    def next_season(
+        self, side: str, cost: int, seasons: int, stamps: dict[int, int] | None = None
+    ) -> tuple[int, int]:
         """Move on to the next of `seasons` seasons, the player at `side` paying `cost`
-        tintili for it: both or neither. Returns the season and what they have left."""
+        tintili for it and earning the stamp `stamps` has for that season, if any: all
+        or nothing. Returns the season and what they have left."""
         with self.db:
             season = self.db.execute(
                 """INSERT INTO records (name, value) VALUES ('season', 1 % ?)
@@ -170,6 +210,8 @@ class Store:
                 (seasons, seasons),
             ).fetchone()["value"]
             coins = self._add_coins(side, -cost)
+            if stamps and season in stamps:
+                self._earn_stamp(side, stamps[season])
         return season, coins
 
     def yurt(self) -> tuple[int, dict[str, int]]:
@@ -184,14 +226,18 @@ class Store:
         }
         return records.get("yurt_step", 0), since
 
-    def build_yurt(self, step: int, price: int, since: dict[str, int]) -> dict[str, int]:
+    def build_yurt(
+        self, step: int, price: int, since: dict[str, int], stamp: int | None = None
+    ) -> dict[str, int]:
         """Record the yurt built up to `step`, both players paying `price`: all of it or
-        nothing. `since`: when their earning starts, if that finished it. Returns what
-        each player has left."""
+        nothing. If that finished it, `since` is when their earning starts and `stamp`
+        the one they both earn. Returns what each player has left."""
         with self.db:
             self._set_record("yurt_step", step)
             for side, moment in since.items():
                 self._set_record(f"yurt_since_{side}", moment)
+                if stamp:
+                    self._earn_stamp(side, stamp)
             return {side: self._add_coins(side, -price) for side in ("left", "right")}
 
     def collect_yurt(self, side: str, amount: int, since: int) -> int:

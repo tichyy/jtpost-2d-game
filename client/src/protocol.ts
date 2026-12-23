@@ -1,6 +1,9 @@
 export type Side = 'left' | 'right';
 export type Direction = -1 | 0 | 1;
-export type Stamp = 1 | 2 | 3;
+// The stamps there are to earn (server/stamps.py), numbered as their art, in the order
+// the postcard form shows them: flower, heart, dog, snowman, yurt.
+export const stamps = [2, 1, 3, 7, 5] as const;
+export type Stamp = typeof stamps[number];
 
 export interface Crop { x: number; y: number; zoom: number }
 export interface UploadedPhoto { id: string; width: number; height: number; expiresAt?: number }
@@ -42,6 +45,8 @@ export interface Player extends Motion {
   connected: boolean;
   // Tintili.
   coins: number;
+  // The stamps they have earned.
+  stamps: Stamp[];
   carrying: boolean;
   unread: number;
 }

@@ -47,8 +47,8 @@
           "body": "Ahoj!",
           "to": "",
           "from": "",
-          "date": "2026-12-22 11:16:12",
-          "stamp": 1,
+          "date": "2026-12-23 22:52:45",
+          "stamp": 2,
           "image": null
         }
       ],
@@ -69,8 +69,8 @@
           "body": "Ahoj!",
           "to": "",
           "from": "",
-          "date": "2026-12-22 11:16:12",
-          "stamp": 1,
+          "date": "2026-12-23 22:52:45",
+          "stamp": 2,
           "image": null
         }
       ]
@@ -107,6 +107,9 @@
           "ack": 0,
           "connected": true,
           "coins": 100,
+          "stamps": [
+            2
+          ],
           "carrying": false,
           "unread": 0
         },
@@ -123,6 +126,9 @@
           "ack": 0,
           "connected": true,
           "coins": 0,
+          "stamps": [
+            2
+          ],
           "carrying": false,
           "unread": 1
         }
@@ -194,6 +200,9 @@
           "ack": 0,
           "connected": true,
           "coins": 100,
+          "stamps": [
+            2
+          ],
           "carrying": false,
           "unread": 0
         },
@@ -210,6 +219,9 @@
           "ack": 0,
           "connected": true,
           "coins": 0,
+          "stamps": [
+            2
+          ],
           "carrying": false,
           "unread": 0
         }

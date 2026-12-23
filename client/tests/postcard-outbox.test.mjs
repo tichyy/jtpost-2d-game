@@ -134,5 +134,7 @@ test('drafts round-trip, and an unknown saved stamp reads as none', () => {
   box.saveDraft({ ...draft, stamp: null });
   assert.equal(store.getItem('letters-draft-stamp'), null);
   store.setItem('letters-draft-stamp', '7');
+  assert.equal(box.readDraft().stamp, 7);
+  store.setItem('letters-draft-stamp', '4');
   assert.equal(box.readDraft().stamp, null);
 });

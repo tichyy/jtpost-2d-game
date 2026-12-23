@@ -5,6 +5,7 @@ restart. Drafts are only what a player is typing right now.
 """
 
 import json
+import re
 import time
 import unicodedata
 from collections import deque
@@ -43,6 +44,21 @@ def clean(text: str) -> str:
         kept.append(character)
         used += width
     return "".join(kept)
+
+
+# A word is a run of letters.
+WORD = re.compile(r"[^\W\d_]+")
+
+
+def words(text: str) -> list[str]:
+    """The words of a line in lower case and without accents, to look for what it says."""
+    return WORD.findall(
+        "".join(
+            character
+            for character in unicodedata.normalize("NFD", text.casefold())
+            if not unicodedata.combining(character)
+        )
+    )
 
 
 def lifetime(text: str) -> float:

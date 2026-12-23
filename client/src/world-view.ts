@@ -417,6 +417,12 @@ export class WorldView {
     this.scene.input.setDefaultCursor(grabbable ? 'var(--cursor-hover)' : '');
   }
 
+  /** Where a player is drawn: x, and height off the ground (negative is up). */
+  shownPlayer(side: Side): { x: number; y: number } {
+    const { x, y } = this.sprites.get(side)!;
+    return { x, y: y - groundY };
+  }
+
   recordPartner(player: Player, reset: boolean): void {
     this.partner.push(player, reset);
   }
