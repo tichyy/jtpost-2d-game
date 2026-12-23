@@ -6,14 +6,17 @@ import { LocalPrediction } from './local-prediction';
 import { DogMood } from './dog-mood';
 import { RallyFeed } from './rally-feed';
 import { RallyPopups } from './rally-popups';
+import { StampFeed } from './stamp-feed';
 import { ToyHand } from './toy-hand';
 import { WorldView } from './world-view';
 import type { Message, Player, Side } from './protocol';
 import { actionAt, reaches, type Action } from './spots';
-import type { UI } from './ui';
+import { overHead, type UI } from './ui';
 
 // Popups start this many world units above the toy, clear of the hand holding it.
 const popupLift = 6;
+// How long word of an earned stamp shows, in ms.
+const stampShownFor = 2000;
 // The yurt's steps, all of them built (server/yurt.py, PRICES).
 const yurtSteps = 12;
 
@@ -28,6 +31,7 @@ export class WorldScene extends Phaser.Scene {
   private grabPointer?: number;
   private pointer?: { x: number; y: number; touch: boolean };
   private rallyFeed = new RallyFeed();
+  private stampFeed = new StampFeed();
   private dogMood = new DogMood();
   private rallyPopups?: RallyPopups;
   private yurtFinished = false;
@@ -84,6 +88,8 @@ export class WorldScene extends Phaser.Scene {
     if (!own) return;
     const fresh = message.type === 'welcome';
     this.ui.setCoins(own.coins, fresh);
+    this.ui.setStamps(own.stamps);
+    this.showEarned(this.stampFeed.observe(message.players, fresh));
     this.view.recordWorld(message.dog, message.toy, message.duck, fresh);
     this.view.recordYurt(message.yurt, fresh);
     this.yurtFinished = message.yurt.step === yurtSteps;
@@ -97,6 +103,22 @@ export class WorldScene extends Phaser.Scene {
     this.prediction.reconcile(own, fresh);
     const partner = this.players.find(player => player.side !== own.side)!;
     this.view.recordPartner(partner, fresh);
+  }
+
+  /** Say over whoever just earned a stamp that they did, if they are in view. */
+  private showEarned(earners: Player[]): void {
+    if (!earners.length) return;
+    // It goes where they go. Both at once, at the yurt: one line between them.
+    const anchor = () => {
+      const at = earners.map(({ side }) => this.view.shownPlayer(side));
+      return {
+        x: at.reduce((sum, { x }) => sum + x, 0) / at.length,
+        y: Math.min(...at.map(({ y }) => y)) + overHead,
+      };
+    };
+    const { x } = this.view.noticeAnchor(anchor());
+    if (x < 0 || x > innerWidth) return;
+    this.ui.toast('New stamp unlocked', anchor, { shownFor: stampShownFor, overChat: true });
   }
 
   interact(type: 'interact' | 'gallery' = 'interact'): void {

@@ -355,11 +355,7 @@ export class WorldView {
   }
 
   renderYurt(delta: number): void {
-    // To the middle of a player, who is 68 world units tall.
-    this.yurt.render(delta, side => {
-      const { x, y } = this.sprites.get(side)!;
-      return { x, y: y - 34 };
-    });
+    this.yurt.render(delta);
   }
 
   renderDuck(delta: number): void {
@@ -415,6 +411,12 @@ export class WorldView {
     this.grabbable = grabbable;
     // Through Phaser, which puts its default cursor back on the canvas as it likes.
     this.scene.input.setDefaultCursor(grabbable ? 'var(--cursor-hover)' : '');
+  }
+
+  /** Where a player is drawn: x, and height off the ground (negative is up). */
+  shownPlayer(side: Side): { x: number; y: number } {
+    const { x, y } = this.sprites.get(side)!;
+    return { x, y: y - groundY };
   }
 
   recordPartner(player: Player, reset: boolean): void {

@@ -12,6 +12,7 @@ from starlette.websockets import WebSocketDisconnect
 from conftest import connect, join, receive_type
 from server.app import create_app
 from server.game import WORLD, Game, Peer
+from server.stamps import STAMPS
 from server.store import Store
 
 
@@ -111,8 +112,9 @@ def test_schema_1_database_lets_a_player_write_again_after_dropping(tmp_path):
         assert game.mail["left"]["carrying"]
 
 
-@pytest.mark.parametrize("stamp", [1, 2, 3])
+@pytest.mark.parametrize("stamp", STAMPS)
 def test_selected_stamp_survives_delivery_and_restart(game, tmp_path, stamp):
+    game.earn("left", stamp)
     game.handle("left", {"type": "write", "body": "See you soon.", "stamp": stamp})
     deliver(game, "left")
     with closing(Store(tmp_path / "postcards.sqlite3")) as store:
@@ -184,7 +186,7 @@ def test_postcard_is_dated_when_written_not_when_delivered(game):
 
 @pytest.mark.parametrize("stamp", [0, 4, "2", True, None])
 def test_invalid_stamp_is_not_saved(game, stamp):
-    with pytest.raises(ValueError, match="three stamps"):
+    with pytest.raises(ValueError, match="one of the stamps"):
         game.handle("left", {"type": "write", "body": "Hello", "stamp": stamp})
     assert not game.mail["left"]["carrying"]
 
@@ -696,7 +698,7 @@ def test_database_uses_wal_and_records_its_schema_version(tmp_path):
     Store(path).close()
     with closing(sqlite3.connect(path)) as db:
         assert db.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 5
 
 
 @pytest.mark.parametrize("kind", ["teleport", None, 7, ["interact"], {"type": "write"}])

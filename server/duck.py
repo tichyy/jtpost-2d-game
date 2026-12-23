@@ -9,9 +9,10 @@ Like a bird, it gathers speed leaving a tree and slows down coming in to land.
 
 import math
 import re
-import unicodedata
 from dataclasses import dataclass, field
 from random import Random
+
+from .chat import words
 
 # Seconds it sits on a tree before it flies to another.
 STAY = (45.0, 120.0)
@@ -48,21 +49,15 @@ WANDER = 15
 # A player saying "ksa" this close to its tree, in world units, scares it.
 SCARE_DISTANCE = 200
 
-# A word is a run of letters; "ksa" is one or more k, s and a, in that order, as
+# "ksa" is one or more k, s and a, in that order, as
 # often as you like ("ksaksa"), and its English "shoo" one or more s and h and two
 # or more o ("shoooo", "shooshoo").
-WORD = re.compile(r"[^\W\d_]+")
 KSA = re.compile(r"(?:k+s+a+)+|(?:s+h+o{2,})+")
 
 
 def scares(text: str) -> bool:
     """Whether a chat line says "ksa" or "shoo": any word of it, ignoring case and accents."""
-    plain = "".join(
-        character
-        for character in unicodedata.normalize("NFD", text.casefold())
-        if not unicodedata.combining(character)
-    )
-    return any(KSA.fullmatch(word) for word in WORD.findall(plain))
+    return any(KSA.fullmatch(word) for word in words(text))
 
 
 def eased(t: float, takes_off: bool, lands: bool) -> float:

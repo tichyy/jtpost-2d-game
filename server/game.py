@@ -18,6 +18,7 @@ from .chat import MAX_RAW_LENGTH, Chat, clean
 from .dog import Dog, Errand
 from .duck import Duck, scares
 from .rally import Rally
+from .stamps import DOG, FLOWER, HEART, LOVE_DISTANCE, SNOWMAN, STAMPS, YURT, loves
 from .toy import Toy
 from .world import WORLD
 from .yurt import PRICES, Yurt
@@ -39,6 +40,8 @@ DELIVERY_PAY = 10
 # (with fewer, the duck still goes). In this order, the first to start with.
 SEASON_COST = 10
 SEASONS = ("autumn", "winter", "spring", "summer")
+# The stamp for bringing a season on.
+SEASON_STAMPS = {SEASONS.index("winter"): SNOWMAN}
 GALLERY_PAGE_SIZE = 12
 # Non-movement messages (interactions, reads, writes) per peer: sustained rate and burst.
 # The longest message a client sends, in characters; longer ends the connection.
@@ -224,6 +227,7 @@ class Game:
         self.duck = Duck(WORLD["trees"], WORLD["width"])
         self.rally = Rally(best=store.best_streak())
         self.coins = {side: store.coins(side) for side in SIDES}
+        self.stamps = {side: store.stamps(side) for side in SIDES}
         self.season = store.season() % len(SEASONS)
         self.yurt = Yurt(*store.yurt())
         self.world_credit = 0.0
@@ -253,6 +257,7 @@ class Game:
                     "ack": p.ack,
                     "connected": p.side in self.peers,
                     "coins": self.coins[p.side],
+                    "stamps": self.stamps[p.side],
                     **self.mail[p.side],
                 }
                 for p in self.players.values()
@@ -434,12 +439,25 @@ class Game:
         return player.facing if player.moving else 0
 
     def fetched(self, side: str, distance: float) -> None:
-        """The dog brought `side` their toy back from `distance` away: pay them if far."""
+        """The dog brought `side` their toy back from `distance` away: that earns its
+        stamp, and pays them if far."""
+        self.earn(side, DOG)
         if distance >= FETCH_PAY_DISTANCE:
             self.pay(side, FETCH_PAY)
 
     def pay(self, side: str, amount: int) -> None:
         self.coins[side] = self.store.add_coins(side, amount)
+
+    def earn(self, side: str, stamp: int) -> None:
+        """Give the player at `side` a stamp, unless they have it."""
+        if stamp not in self.stamps[side]:
+            self.store.earn_stamp(side, stamp)
+            self.stamps[side] = self.store.stamps(side)
+
+    def together(self, distance: float) -> bool:
+        """Whether both players are here, at most `distance` apart."""
+        left, right = (self.position(side) for side in SIDES)
+        return left is not None and right is not None and abs(left - right) <= distance
 
     def position(self, side: str) -> float | None:
         """Where a connected player is; None while they are away."""
@@ -626,7 +644,7 @@ class Game:
     def write(self, side: str, message: dict, session_token: str | None) -> dict:
         body = message.get("body")
         title = message.get("title", "")
-        stamp = message.get("stamp", 1)
+        stamp = message.get("stamp", FLOWER)
         if not isinstance(body, str) or not 1 <= len(body.strip()) <= 1000:
             raise ValueError("Write a message between 1 and 1,000 characters.")
         if (
@@ -642,8 +660,8 @@ class Game:
             for name in (to, from_)
         ):
             raise ValueError("Keep the names to one line and at most 30 characters.")
-        if type(stamp) is not int or stamp not in (1, 2, 3):
-            raise ValueError("Choose one of the three stamps.")
+        if type(stamp) is not int or stamp not in STAMPS:
+            raise ValueError("Choose one of the stamps.")
         image_id = message.get("imageId")
         if image_id is not None and not hex_id(image_id):
             raise ValueError("Invalid photo.")
@@ -674,6 +692,8 @@ class Game:
         if request_id and self.store.completed_write(owner, request_id, payload_hash):
             return acknowledgement
         self.writable(side)
+        if stamp not in self.stamps[side]:
+            raise ValueError("You don't have that stamp yet.")
         if self.coins[side] < POSTCARD_COST:
             raise ValueError(f"You need {POSTCARD_COST} tintili to send a postcard.")
         self.store.write(
@@ -696,6 +716,7 @@ class Game:
 
     def say(self, side: str, message: dict, _token: str | None) -> None:
         """Commit a chat line. Both players get it, the speaker as confirmation.
+        Saying "love you" near the partner earns a stamp.
         Saying "ksa" near the duck scares it off, and with SEASON_COST tintili to pay
         for it, the season changes."""
         request_id = message.get("requestId")
@@ -707,14 +728,17 @@ class Game:
         line = self.chat.say(side, request_id, text.strip())
         for peer in self.peers.values():
             peer.send({"type": "said", "line": line})
+        if loves(line["text"]) and self.together(LOVE_DISTANCE):
+            self.earn(side, HEART)
         if (
             scares(line["text"])
             and self.duck.scare(self.players[side].x)
             and self.coins[side] >= SEASON_COST
         ):
             self.season, self.coins[side] = self.store.next_season(
-                side, SEASON_COST, len(SEASONS)
+                side, SEASON_COST, len(SEASONS), SEASON_STAMPS
             )
+            self.stamps[side] = self.store.stamps(side)
 
     def draft(self, side: str, message: dict, _token: str | None) -> None:
         """What the player is typing right now, shown live to the other player."""
@@ -774,9 +798,10 @@ class Game:
         step = yurt.step + 1
         finishes = step == len(PRICES)
         since = dict.fromkeys(SIDES, int(yurt.clock())) if finishes else {}
-        self.coins = self.store.build_yurt(step, yurt.price, since)
+        self.coins = self.store.build_yurt(step, yurt.price, since, YURT)
         yurt.built(step, since)
         if finishes:
+            self.stamps = {side: self.store.stamps(side) for side in SIDES}
             self.dog.celebrate()
 
 

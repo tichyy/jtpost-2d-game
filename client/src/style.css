@@ -390,7 +390,7 @@ dialog[data-kind="compose"] .postcard-back :is(input, textarea)::placeholder {
   appearance: none; width: 48px; height: 45px; margin: 0; border: 0; border-radius: 0; background-color: transparent;
   opacity: 0.5; cursor: var(--cursor-hover); pointer-events: auto;
 }
-.postcard-stamps input:is(:checked, :hover, :focus-visible) { opacity: 1; }
+.postcard-stamps input:is(:checked, :hover, :focus-visible):not([data-locked]) { opacity: 1; }
 .postcard-stamps input:disabled { cursor: var(--cursor-pointer); }
 /* Its line is always kept, so an error showing never moves the centred card; it
    fades in and out (ui.ts). */

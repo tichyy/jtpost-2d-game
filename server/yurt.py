@@ -29,8 +29,8 @@ class Yurt:
     clock: Callable[[], float] = time.time
     # Who is asking for the next step, and for how many seconds more.
     asking: dict[str, float] = field(default_factory=dict)
-    # How many tintili each has collected since the server started: a rise shows both
-    # players the coins coming out.
+    # How many tintili each has collected since the server started: a rise makes it
+    # sparkle for both players.
     taken: dict[str, int] = field(default_factory=lambda: {"left": 0, "right": 0})
 
     @property

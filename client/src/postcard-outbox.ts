@@ -1,5 +1,5 @@
 import { randomId } from './connection';
-import type { ClientMessage, Side, Stamp, WriteRequest } from './protocol';
+import { stamps, type ClientMessage, type Side, type Stamp, type WriteRequest } from './protocol';
 
 // A name is null until this draft saves one: the desk then offers the last card's.
 export interface Draft { title: string; body: string; stamp: Stamp | null; to: string | null; from: string | null }
@@ -89,7 +89,7 @@ export class PostcardOutbox {
     return {
       title: this.storage.getItem(keys.title) ?? '',
       body: this.storage.getItem(keys.body) ?? '',
-      stamp: stamp === '1' ? 1 : stamp === '2' ? 2 : stamp === '3' ? 3 : null,
+      stamp: stamps.find(value => String(value) === stamp) ?? null,
       to: this.storage.getItem(keys.to),
       from: this.storage.getItem(keys.from),
     };

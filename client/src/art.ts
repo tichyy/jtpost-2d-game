@@ -5,6 +5,9 @@ import postcardBlank from '../../assets/ui/postcard3.png';
 import stamp1 from '../../assets/ui/stamp1.png';
 import stamp2 from '../../assets/ui/stamp2.png';
 import stamp3 from '../../assets/ui/stamp3.png';
+import stamp5 from '../../assets/ui/stamp5.png';
+import stamp7 from '../../assets/ui/stamp7.png';
+import stampLocked from '../../assets/ui/stamp_locked.png';
 import handGrab from '../../assets/ui/hand_grab.png';
 import handHover from '../../assets/ui/hand_hover.png';
 import handPointer from '../../assets/ui/hand_pointer.png';
@@ -41,7 +44,9 @@ import font from '../../assets/font.ttf';
 // they need no request at all. style.css imports the rest of the interface art.
 /** `blank` is the photo side of a delivered postcard sent without a photo. */
 export const postcardArt = { back: postcardBack, front: postcardFront, blank: postcardBlank };
-export const stampArt: Record<Stamp, string> = { 1: stamp1, 2: stamp2, 3: stamp3 };
+export const stampArt: Record<Stamp, string> = { 1: stamp1, 2: stamp2, 3: stamp3, 5: stamp5, 7: stamp7 };
+/** Shown for every stamp not earned yet: it gives nothing away. */
+export const lockedStampArt = stampLocked;
 export const cursorArt = { pointer: handPointer, hover: handHover, grab: handGrab };
 /**
  * Each season's scenery, in layers from the back. All of it is small enough to inline.
@@ -66,7 +71,7 @@ const decoded: HTMLImageElement[] = [];
  * paints a blank frame first. The images are kept so the browser keeps them decoded.
  */
 export async function preloadArt(): Promise<void> {
-  const urls = [...Object.values(postcardArt), ...Object.values(stampArt), ...Object.values(cursorArt)];
+  const urls = [...Object.values(postcardArt), ...Object.values(stampArt), lockedStampArt, ...Object.values(cursorArt)];
   await Promise.all(urls.map(async url => {
     const image = new Image();
     image.src = url;
