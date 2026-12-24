@@ -1,4 +1,4 @@
-import type { Season, Stamp } from './protocol';
+import type { Season, Side, Stamp } from './protocol';
 import postcardBack from '../../assets/ui/postcard1.png';
 import postcardFront from '../../assets/ui/postcard2.png';
 import postcardBlank from '../../assets/ui/postcard3.png';
@@ -8,6 +8,7 @@ import stamp3 from '../../assets/ui/stamp3.png';
 import stamp5 from '../../assets/ui/stamp5.png';
 import stamp7 from '../../assets/ui/stamp7.png';
 import stampLocked from '../../assets/ui/stamp_locked.png';
+import shopCard from '../../assets/ui/shop_card.png';
 import handGrab from '../../assets/ui/hand_grab.png';
 import handHover from '../../assets/ui/hand_hover.png';
 import handPointer from '../../assets/ui/hand_pointer.png';
@@ -36,6 +37,22 @@ import summerTrees from '../../assets/background/bg_summer/Layers/Trees.png';
 import summerTreesFar from '../../assets/background/bg_summer/Layers/TreesFar.png';
 import summerGround from '../../assets/background/bg_summer/Layers/Ground.png';
 import duck from '../../assets/duck/DuckSpriteSheet.png';
+import blueScarf from '../../assets/clothes/A/blue-scarf.png';
+import aPyjamas from '../../assets/clothes/A/pyjamas.png';
+import aLongRaincoat from '../../assets/clothes/A/long-raincoat.png';
+import aPinaforeDress from '../../assets/clothes/A/pinafore-dress.png';
+import aDungarees from '../../assets/clothes/A/dungarees.png';
+import aSummerDress from '../../assets/clothes/A/summer-dress.png';
+import aBackpack from '../../assets/clothes/A/backpack.png';
+import bFlannelShirt from '../../assets/clothes/B/flannel-shirt.png';
+import bNordicJumper from '../../assets/clothes/B/nordic-jumper.png';
+import bPostmanUniform from '../../assets/clothes/B/postman-uniform.png';
+import bBomberJacket from '../../assets/clothes/B/bomber-jacket.png';
+import bWaistcoat from '../../assets/clothes/B/waistcoat.png';
+import bBackpack from '../../assets/clothes/B/backpack.png';
+import blueScarfAir from '../../assets/clothes/A/blue-scarf-air.png';
+import aIcons from '../../assets/clothes/A/icons.png';
+import bIcons from '../../assets/clothes/B/icons.png';
 import font from '../../assets/font.ttf';
 
 // Every asset the game uses is imported, never fetched by a fixed path: the build
@@ -47,6 +64,18 @@ export const postcardArt = { back: postcardBack, front: postcardFront, blank: po
 export const stampArt: Record<Stamp, string> = { 1: stamp1, 2: stamp2, 3: stamp3, 5: stamp5, 7: stamp7 };
 /** Shown for every stamp not earned yet: it gives nothing away. */
 export const lockedStampArt = stampLocked;
+/** The clothes cart's paper card (its buttons are in style.css). */
+export const shopArt = shopCard;
+/** Clothes by player and piece (clothes.json), and the backpack to go over them: strips
+ * of the player's 19 frames, 64x64 each, drawn over the bare player (clothes.ts). */
+export const clothesArt: Record<Side, Record<string, string>> = {
+  left: { 'blue-scarf': blueScarf, 'pyjamas': aPyjamas, 'long-raincoat': aLongRaincoat, 'pinafore-dress': aPinaforeDress, 'dungarees': aDungarees, 'summer-dress': aSummerDress, 'backpack': aBackpack },
+  right: { 'blue-scarf': blueScarf, 'flannel-shirt': bFlannelShirt, 'nordic-jumper': bNordicJumper, 'postman-uniform': bPostmanUniform, 'bomber-jacket': bBomberJacket, 'waistcoat': bWaistcoat, 'backpack': bBackpack },
+};
+/** Each scarf in the air, the same one for both players: a strip of its drawings (scarf-tail.ts). */
+export const scarfAirArt: Record<string, string> = { 'blue-scarf': blueScarfAir };
+/** The shop's picture of each piece by itself, side by side in clothes.json's order. */
+export const clothesIcons: Record<Side, string> = { left: aIcons, right: bIcons };
 export const cursorArt = { pointer: handPointer, hover: handHover, grab: handGrab };
 /**
  * Each season's scenery, in layers from the back. All of it is small enough to inline.
@@ -71,7 +100,7 @@ const decoded: HTMLImageElement[] = [];
  * paints a blank frame first. The images are kept so the browser keeps them decoded.
  */
 export async function preloadArt(): Promise<void> {
-  const urls = [...Object.values(postcardArt), ...Object.values(stampArt), lockedStampArt, ...Object.values(cursorArt)];
+  const urls = [...Object.values(postcardArt), ...Object.values(stampArt), lockedStampArt, shopArt, ...Object.values(clothesIcons), ...Object.values(cursorArt)];
   await Promise.all(urls.map(async url => {
     const image = new Image();
     image.src = url;

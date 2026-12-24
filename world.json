@@ -29,7 +29,7 @@
   "desks": { "left": 183, "right": 4467 },
   "mailboxes": { "left": 272, "right": 4378 },
   "yurt": { "x": 2325, "reach": 100 },
-  "clothesCart": { "x": 1240 },
+  "clothesCart": { "x": 1240, "reach": 80 },
   "trees": [
     { "x": 760, "frame": "small", "perch": -207 },
     { "x": 1760, "frame": "large", "perch": -285 },

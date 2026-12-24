@@ -47,6 +47,9 @@ export interface Player extends Motion {
   coins: number;
   // The stamps they have earned.
   stamps: Stamp[];
+  // The clothes they have bought, and the one they have on (clothes.json).
+  clothes: string[];
+  wearing: string | null;
   carrying: boolean;
   unread: number;
 }
@@ -164,6 +167,9 @@ export type ClientMessage =
   | { type: 'delete'; id: number; page: number }
   | { type: 'read'; id: number }
   | { type: 'drop' }
+  // At the clothes cart. Done, it shows in the next state; `requestId` names a refusal.
+  | { type: 'buy'; item: string; requestId: string }
+  | { type: 'wear'; item: string; on: boolean; requestId: string }
   | { type: 'say'; requestId: string; text: string }
   // What the player is typing right now; '' once they stop.
   | { type: 'draft'; text: string }
@@ -175,6 +181,8 @@ export type Message =
   // The names on this home's last postcard, to start the next one with.
   | { type: 'compose'; to: string; from: string }
   | { type: 'written'; requestId?: string }
+  // The clothes cart's screen opens.
+  | { type: 'shop' }
   | { type: 'dropped' }
   | { type: 'mailbox'; postcards: Postcard[] }
   | { type: 'gallery'; postcards: Postcard[]; page: number; hasMore: boolean }

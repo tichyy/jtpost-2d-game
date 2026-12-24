@@ -56,7 +56,11 @@ def examples() -> dict:
         act("left", {"type": "grab", "requestId": "1"})
         act("left", {"type": "teleport", "requestId": REQUEST_ID})
         act("left", {"type": "interact"}, WORLD["yurt"]["x"])
-        keep(game.snapshot())  # With the yurt's next step asked for.
+        game.shop_open = True
+        act("left", {"type": "interact"}, WORLD["clothesCart"]["x"])
+        act("left", {"type": "buy", "item": "blue-scarf"})
+        act("left", {"type": "interact"}, WORLD["yurt"]["x"])
+        keep(game.snapshot())  # With the yurt's next step asked for, and clothes worn.
         keep({"type": "occupied"})  # Sent by app.py, before it closes the socket.
         store.close()
     return {
@@ -86,6 +90,7 @@ def test_the_fixture_has_every_kind_of_message_the_client_handles():
     assert kinds == {
         "welcome", "state", "chat", "said", "draft", "compose", "written", "dropped",
         "mailbox", "gallery", "mailbox_used", "delivered", "grabbed", "error", "occupied",
+        "shop",
     }
 
 

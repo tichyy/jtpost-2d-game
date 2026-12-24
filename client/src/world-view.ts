@@ -8,6 +8,7 @@ import { PartnerPlayback } from './partner-playback';
 import { cursorArt, seasonArt, type SceneryLayer } from './art';
 import { SeasonFade, rememberSeason, rememberedSeason } from './season-fade';
 import { WinterChill } from './winter-chill';
+import { DressedPlayers } from './dressed-players';
 import { DuckView } from './duck-view';
 import { YurtView } from './yurt-view';
 import { ClothesCart } from './clothes-cart';
@@ -94,6 +95,7 @@ export class WorldView {
   private seasonFade = new SeasonFade();
   /** The characters' and buildings' art, colder in winter. */
   private winter?: WinterChill;
+  private dressed?: DressedPlayers;
   private cursorLayout = '';
   private bubbleCutout!: BubbleCutout;
 
@@ -125,6 +127,7 @@ export class WorldView {
     // season it said. If it hasn't yet, show the one this browser saw last.
     if (!this.seasonFade.current) this.seasonFade.set(rememberedSeason(), 0, true);
     this.winter = new WinterChill(['sprites', 'duck'].map(key => this.scene.textures.get(key).source[0]));
+    this.dressed = new DressedPlayers(this.scene, this.winter);
     this.renderSeason();
     this.duck.create();
     this.yurt.create();
@@ -455,6 +458,7 @@ export class WorldView {
       if (action !== 'land' || sprite.anims.currentAnim?.key !== animation) sprite.play(animation, true);
       // Use the physics clock so a repeated jump doesn't cut the landing clip short.
       if (action === 'land') sprite.anims.setProgress(1 - landingTicks / world.landingTicks);
+      this.dressed?.dress(sprite, player.side, player.wearing, vy);
       if (player.side === 'left') this.renderDog(x, player.connected, delta);
     }
   }

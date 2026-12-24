@@ -38,27 +38,32 @@ interface Source {
 const step = 1 / 32;
 
 export class WinterChill {
-  private art: { original: HTMLCanvasElement; cold: HTMLCanvasElement; shown: CanvasRenderingContext2D }[] = [];
+  private art = new Map<Source, { original: HTMLCanvasElement; cold: HTMLCanvasElement; shown: CanvasRenderingContext2D }>();
   private amount = 0;
 
   /** Takes over `sources`' images, showing them as they are until `set`. */
   constructor(sources: Source[]) {
-    for (const source of sources) {
-      const canvas = (image?: CanvasImageSource) => {
-        const canvas = Object.assign(document.createElement('canvas'), { width: source.width, height: source.height });
-        if (image) canvas.getContext('2d')!.drawImage(image, 0, 0);
-        return canvas;
-      };
-      const original = canvas(source.image as CanvasImageSource);
-      const cold = canvas(original);
-      const context = cold.getContext('2d')!;
-      const pixels = context.getImageData(0, 0, cold.width, cold.height);
-      chill(pixels.data);
-      context.putImageData(pixels, 0, 0);
-      const shown = canvas(original);
-      source.image = shown;
-      this.art.push({ original, cold, shown: shown.getContext('2d')! });
-    }
+    for (const source of sources) this.add(source);
+  }
+
+  /** Take over one more, or one whose art has been redrawn, as `image`: it shows as
+   * cold as the rest already are. */
+  add(source: Source, image = source.image as CanvasImageSource): void {
+    const canvas = (image: CanvasImageSource) => {
+      const canvas = Object.assign(document.createElement('canvas'), { width: source.width, height: source.height });
+      canvas.getContext('2d')!.drawImage(image, 0, 0);
+      return canvas;
+    };
+    const original = canvas(image);
+    const cold = canvas(original);
+    const context = cold.getContext('2d')!;
+    const pixels = context.getImageData(0, 0, cold.width, cold.height);
+    chill(pixels.data);
+    context.putImageData(pixels, 0, 0);
+    const shown = canvas(original);
+    source.image = shown;
+    this.art.set(source, { original, cold, shown: shown.getContext('2d')! });
+    this.show();
   }
 
   /** How cold to show them: 0 as drawn, 1 deep winter. */
@@ -66,11 +71,15 @@ export class WinterChill {
     const target = amount >= 1 ? 1 : amount <= 0 ? 0 : Math.round(amount / step) * step;
     if (target === this.amount) return;
     this.amount = target;
-    for (const { original, cold, shown } of this.art) {
+    this.show();
+  }
+
+  private show(): void {
+    for (const { original, cold, shown } of this.art.values()) {
       shown.clearRect(0, 0, original.width, original.height);
       shown.globalAlpha = 1;
       shown.drawImage(original, 0, 0);
-      shown.globalAlpha = target;
+      shown.globalAlpha = this.amount;
       shown.drawImage(cold, 0, 0);
     }
   }

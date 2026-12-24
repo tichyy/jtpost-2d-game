@@ -4,6 +4,7 @@ import { WorldScene } from './scene';
 import { frameTiming } from './local-prediction';
 import { UI } from './ui';
 import { fontUrl, preloadArt } from './art';
+import { loadClothes } from './clothes';
 import type { Message, Side } from './protocol';
 import world from '../../world.json';
 import './style.css';
@@ -27,6 +28,7 @@ await Promise.all([
     .then(font => document.fonts.add(font))
     .catch(error => console.warn('Font failed to load', error)),
   preloadArt(),
+  loadClothes(),
 ]);
 
 const connection = new Connection(receive, () => ui.disconnected());
@@ -55,6 +57,7 @@ function receive(message: Message): void {
     case 'grabbed': scene.grabbed(message.ok, message.requestId); break;
     case 'compose': ui.compose(message); break;
     case 'written': ui.written(message.requestId); break;
+    case 'shop': ui.openShop(); break;
     case 'dropped': ui.toast('Postcard dropped. Your bag is empty again.'); break;
     case 'mailbox': ui.read(message.postcards); break;
     case 'gallery': ui.gallery(message.postcards, message.page, message.hasMore); break;

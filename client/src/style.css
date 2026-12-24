@@ -367,6 +367,52 @@ dialog[data-kind="compose"] .postcard-back :is(input, textarea)::placeholder {
 .postcard-navigation .postcard-next {
   left: 45.2830%; background-image: url('../../assets/ui/button_right1.png'); background-position: 56.1404% 82.3009%;
 }
+/* The clothes cart's screen (shop-ui.ts): a paper card, 77x74 of its own pixels. They are
+   two of the characters', or as many whole ones as fit a small screen. */
+dialog[data-kind="shop"] {
+  --shop-pixel: round(down, min(2 * var(--art-pixel),
+    (var(--viewport-width, 100vw) - 32px) / 77, (var(--viewport-height, 100dvh) - 32px) / 74), 1px);
+  /* The button and its text are drawn in finer ones, the size of the characters'. */
+  --button-pixel: max(1px, round(down, var(--shop-pixel) / 2, 1px));
+  width: calc(77 * var(--shop-pixel)); height: calc(74 * var(--shop-pixel));
+  max-height: none; padding: 0; border: 0; background: transparent; box-shadow: none; overflow: visible;
+}
+.shop { position: relative; width: 100%; height: 100%; outline: none; -webkit-tap-highlight-color: transparent; }
+.shop > * { position: absolute; image-rendering: pixelated; }
+.shop-card { z-index: 1; pointer-events: none; user-select: none; }
+.shop-card { left: 0; top: 0; width: 100%; height: 100%; }
+.shop button { padding: 0; border: 0; background: transparent no-repeat; background-size: 100% 100%; box-shadow: none; }
+.shop-pieces {
+  z-index: 2; left: calc(6 * var(--shop-pixel)); top: calc(5 * var(--shop-pixel));
+  display: grid; grid-template-columns: repeat(3, calc(21 * var(--shop-pixel))); gap: calc(2 * var(--shop-pixel)) var(--shop-pixel);
+}
+.shop .shop-piece { height: calc(22 * var(--shop-pixel)); background-image: url('../../assets/ui/shop_tile1.png'); }
+.shop-piece span {
+  display: block; margin: 0 auto; width: calc(19 * var(--shop-pixel)); height: calc(20 * var(--shop-pixel));
+  background-repeat: no-repeat; image-rendering: pixelated;
+}
+.shop .shop-button {
+  z-index: 2; left: calc(38 * var(--shop-pixel) - 26 * var(--button-pixel)); top: calc(56 * var(--shop-pixel));
+  width: calc(52 * var(--button-pixel)); height: calc(24 * var(--button-pixel));
+  display: flex; align-items: center; justify-content: center; gap: calc(4 * var(--button-pixel));
+  background-image: url('../../assets/ui/shop_button1.png');
+  color: #000; font-size: calc(16 * var(--button-pixel)); line-height: 1; white-space: nowrap;
+}
+.shop-coin {
+  width: calc(16 * var(--button-pixel)); height: calc(16 * var(--button-pixel));
+  background: url('../../assets/ui/coin.png') 0 0 / 300% 300% no-repeat; image-rendering: pixelated;
+}
+/* The font draws its letters a pixel below the middle of their line. */
+.shop-label { position: relative; top: calc(-1 * var(--button-pixel)); }
+.shop button:focus-visible { outline: none; }
+.shop .shop-piece:focus-visible { background-image: url('../../assets/ui/shop_tile2.png'); }
+.shop .shop-button:enabled:focus-visible { background-image: url('../../assets/ui/shop_button2.png'); }
+@media (hover: hover) {
+  .shop .shop-piece:hover { background-image: url('../../assets/ui/shop_tile2.png'); }
+  .shop .shop-button:enabled:hover { background-image: url('../../assets/ui/shop_button2.png'); }
+}
+.shop .shop-piece[aria-pressed="true"] { background-image: url('../../assets/ui/shop_tile3.png'); }
+.shop .shop-button:enabled:active { background-image: url('../../assets/ui/shop_button3.png'); }
 /* The pixel font is 16 font pixels to the em. */
 .interaction {
   padding: calc(8px * var(--ui-scale)) calc(12px * var(--ui-scale)); border: 0; background: none; box-shadow: none; color: inherit;

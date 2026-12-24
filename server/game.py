@@ -15,6 +15,7 @@ from typing import Callable
 from fastapi import WebSocket
 
 from .chat import MAX_RAW_LENGTH, Chat, clean
+from .clothes import CLOTHES
 from .dog import Dog, Errand
 from .duck import Duck, scares
 from .rally import Rally
@@ -42,6 +43,9 @@ SEASON_COST = 10
 SEASONS = ("autumn", "winter", "spring", "summer")
 # The stamp for bringing a season on.
 SEASON_STAMPS = {SEASONS.index("winter"): SNOWMAN}
+# A player walks on while the cart's answer to E is on its way to them: this much past
+# its reach, in world units, the shop open in front of them still sells.
+SHOP_LEEWAY = 100
 GALLERY_PAGE_SIZE = 12
 # Non-movement messages (interactions, reads, writes) per peer: sustained rate and burst.
 # The longest message a client sends, in characters; longer ends the connection.
@@ -228,6 +232,7 @@ class Game:
         self.rally = Rally(best=store.best_streak())
         self.coins = {side: store.coins(side) for side in SIDES}
         self.stamps = {side: store.stamps(side) for side in SIDES}
+        self.clothes = {side: store.clothes(side) for side in SIDES}
         self.season = store.season() % len(SEASONS)
         # The clothes cart opens the first time a player changes the season, for good.
         self.shop_open = store.season_changed()
@@ -260,6 +265,8 @@ class Game:
                     "connected": p.side in self.peers,
                     "coins": self.coins[p.side],
                     "stamps": self.stamps[p.side],
+                    "clothes": [item for item in CLOTHES[p.side] if item in self.clothes[p.side]],
+                    "wearing": self.wearing(p.side),
                     **self.mail[p.side],
                 }
                 for p in self.players.values()
@@ -503,7 +510,9 @@ class Game:
     def action(self, side: str) -> str | None:
         """What interacting does where the player at `side` stands (see action_at)."""
         player = self.players[side]
-        return action_at(side, player.x, player.y, self.mail[side]["carrying"])
+        return action_at(
+            side, player.x, player.y, self.mail[side]["carrying"], self.shop_open
+        )
 
     def at_yurt(self, side: str) -> bool:
         return side in self.peers and self.action(side) == "yurt"
@@ -760,7 +769,8 @@ class Game:
         return {"type": "dropped"}
 
     def interact(self, side: str, _message: dict, _token: str | None) -> dict | None:
-        """Use whatever is in reach: the desk, the partner's mailbox, your own or the yurt."""
+        """Use whatever is in reach: the desk, the partner's mailbox, your own, the clothes
+        cart or the yurt."""
         partner = other(side)
         action = self.action(side)
         if action == "write":
@@ -777,9 +787,51 @@ class Game:
             self.use_mailbox(side)
             cards = self.store.inbox(side)
             return {"type": "mailbox", "postcards": cards} if cards else None
+        if action == "shop":
+            return {"type": "shop"}
         if action == "yurt":
             self.use_yurt(side)
         return None
+
+    def buy(self, side: str, message: dict, _token: str | None) -> None:
+        """Buy a piece of clothing at the cart, and put it on."""
+        piece = self.piece(side, message)
+        item = piece["item"]
+        if item in self.clothes[side]:
+            return  # Asked twice: they have it, and never pay again.
+        if self.coins[side] < piece["price"]:
+            raise ValueError(f"You need {piece['price']} tintili to buy that.")
+        self.coins[side] = self.store.buy_clothes(side, item, piece["price"])
+        self.clothes[side] = self.store.clothes(side)
+
+    def wear(self, side: str, message: dict, _token: str | None) -> None:
+        """Put on a piece of clothing they have, instead of the one they wear, or take it
+        off, at the cart."""
+        item = self.piece(side, message)["item"]
+        on = message.get("on")
+        if type(on) is not bool:
+            raise ValueError("Invalid clothes.")
+        if item not in self.clothes[side]:
+            raise ValueError("You don't have that yet.")
+        if on or self.wearing(side) == item:
+            self.store.wear(side, item if on else None)
+        self.clothes[side] = self.store.clothes(side)
+
+    def wearing(self, side: str) -> str | None:
+        """The piece of clothing the player at `side` has on."""
+        worn = (item for item in CLOTHES[side] if self.clothes[side].get(item))
+        return next(worn, None)
+
+    def piece(self, side: str, message: dict) -> dict:
+        """The piece of clothing a message is about, if the cart has it for `side` now."""
+        cart = WORLD["clothesCart"]
+        away = abs(self.players[side].x - cart["x"])
+        if not self.shop_open or away > cart["reach"] + SHOP_LEEWAY:
+            raise ValueError("Return to the clothes cart.")
+        item = message.get("item")
+        if not isinstance(item, str) or item not in CLOTHES[side]:
+            raise ValueError("The clothes cart doesn't have that.")
+        return CLOTHES[side][item]
 
     def use_yurt(self, side: str) -> None:
         """Ask for the yurt's next step, building it if both players have asked and can
@@ -814,18 +866,20 @@ def reaches(x: float, y: float, spot: float) -> bool:
     return math.hypot(x - spot, y) <= WORLD["radius"]
 
 
-def action_at(side: str, x: float, y: float, carrying: bool) -> str | None:
+def action_at(side: str, x: float, y: float, carrying: bool, shop_open: bool) -> str | None:
     """What interacting does for the player at `side` standing at (x, y): "write" at
     their desk, "deliver" at their partner's mailbox with a postcard to deliver,
-    "mailbox" at their own, or "yurt" anywhere along the yurt, mid-jump too. The first
-    in reach decides. client/src/spots.ts decides the same way;
-    tests/test_spot_parity.py keeps them in step."""
+    "mailbox" at their own, "shop" anywhere along the clothes cart once it is open, or
+    "yurt" along the yurt, both mid-jump too. The first in reach decides.
+    client/src/spots.ts decides the same way; tests/test_spot_parity.py keeps them in step."""
     if reaches(x, y, WORLD["desks"][side]):
         return None if carrying else "write"
     if reaches(x, y, WORLD["mailboxes"][other(side)]):
         return "deliver" if carrying else None
     if reaches(x, y, WORLD["mailboxes"][side]):
         return "mailbox"
+    if shop_open and abs(x - WORLD["clothesCart"]["x"]) <= WORLD["clothesCart"]["reach"]:
+        return "shop"
     if abs(x - WORLD["yurt"]["x"]) <= WORLD["yurt"]["reach"]:
         return "yurt"
     return None
@@ -897,6 +951,8 @@ MESSAGES = {
     "read": Kind(Game.read),
     "write": Kind(Game.write),
     "drop": Kind(Game.drop),
+    "buy": Kind(Game.buy),
+    "wear": Kind(Game.wear),
     "say": Kind(Game.say, budget="say"),
     "draft": Kind(Game.draft, budget="draft", refused=quiet),
     "grab": Kind(Game.grab, budget="toy", refused=Game.refuse_grab),

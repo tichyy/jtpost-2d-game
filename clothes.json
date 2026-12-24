@@ -1,0 +1,18 @@
+{
+  "left": [
+    { "item": "blue-scarf", "price": 25 },
+    { "item": "pyjamas", "price": 40 },
+    { "item": "long-raincoat", "price": 40 },
+    { "item": "pinafore-dress", "price": 40 },
+    { "item": "dungarees", "price": 40 },
+    { "item": "summer-dress", "price": 40 }
+  ],
+  "right": [
+    { "item": "blue-scarf", "price": 25 },
+    { "item": "flannel-shirt", "price": 40 },
+    { "item": "nordic-jumper", "price": 40 },
+    { "item": "postman-uniform", "price": 40 },
+    { "item": "bomber-jacket", "price": 40 },
+    { "item": "waistcoat", "price": 40 }
+  ]
+}

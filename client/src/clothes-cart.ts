@@ -17,7 +17,7 @@ export function keeperFacing(xs: number[], facing: 1 | -1): 1 | -1 {
   return away > 0 ? 1 : -1;
 }
 
-/** The cart that will sell clothes, and its shopkeeper or its closed sign. Only to look at so far. */
+/** The cart that sells clothes (shop-ui.ts), and its shopkeeper or its closed sign. */
 export class ClothesCart {
   private keeper?: Phaser.GameObjects.Sprite;
   private sign?: Phaser.GameObjects.Image;

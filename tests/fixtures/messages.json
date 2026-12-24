@@ -47,7 +47,7 @@
           "body": "Ahoj!",
           "to": "",
           "from": "",
-          "date": "2026-12-24 00:58:59",
+          "date": "2026-12-24 12:59:11",
           "stamp": 2,
           "image": null
         }
@@ -69,7 +69,7 @@
           "body": "Ahoj!",
           "to": "",
           "from": "",
-          "date": "2026-12-24 00:58:59",
+          "date": "2026-12-24 12:59:11",
           "stamp": 2,
           "image": null
         }
@@ -92,11 +92,14 @@
       }
     },
     {
+      "type": "shop"
+    },
+    {
       "type": "state",
       "players": [
         {
           "side": "left",
-          "x": 1680,
+          "x": 2325,
           "y": 0,
           "vy": 0,
           "facing": 1,
@@ -106,16 +109,20 @@
           "moving": false,
           "ack": 0,
           "connected": true,
-          "coins": 100,
+          "coins": 75,
           "stamps": [
             2
           ],
+          "clothes": [
+            "blue-scarf"
+          ],
+          "wearing": "blue-scarf",
           "carrying": false,
           "unread": 0
         },
         {
           "side": "right",
-          "x": 3177,
+          "x": 4467,
           "y": 0,
           "vy": 0,
           "facing": -1,
@@ -129,6 +136,8 @@
           "stamps": [
             2
           ],
+          "clothes": [],
+          "wearing": null,
           "carrying": false,
           "unread": 1
         }
@@ -153,14 +162,14 @@
         "holder": "left"
       },
       "duck": {
-        "x": 1300,
-        "y": -285,
+        "x": 760,
+        "y": -207,
         "pose": "sit",
         "flipX": false,
         "step": 1
       },
       "season": "autumn",
-      "shopOpen": false,
+      "shopOpen": true,
       "rally": {
         "streak": 0,
         "best": 0,
@@ -204,12 +213,14 @@
           "stamps": [
             2
           ],
+          "clothes": [],
+          "wearing": null,
           "carrying": false,
           "unread": 0
         },
         {
           "side": "right",
-          "x": 3177,
+          "x": 4467,
           "y": 0,
           "vy": 0,
           "facing": -1,
@@ -223,6 +234,8 @@
           "stamps": [
             2
           ],
+          "clothes": [],
+          "wearing": null,
           "carrying": false,
           "unread": 0
         }
@@ -247,8 +260,8 @@
         "holder": null
       },
       "duck": {
-        "x": 1300,
-        "y": -285,
+        "x": 760,
+        "y": -207,
         "pose": "sit",
         "flipX": false,
         "step": 0

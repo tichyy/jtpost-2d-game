@@ -50,6 +50,14 @@ class Store:
             self.db.execute("PRAGMA user_version = 4")
         if version < 5:
             self._migrate_to_v5()
+        if version < 6:
+            self.db.execute("""CREATE TABLE IF NOT EXISTS clothes (
+                                   side TEXT NOT NULL CHECK (side IN ('left', 'right')),
+                                   item TEXT NOT NULL,
+                                   worn INTEGER NOT NULL DEFAULT 0,
+                                   PRIMARY KEY (side, item)
+                               )""")
+            self.db.execute("PRAGMA user_version = 6")
         self.db.commit()
 
     def _migrate_to_v5(self) -> None:
@@ -190,6 +198,27 @@ class Store:
     def _earn_stamp(self, side: str, stamp: int) -> None:
         """earn_stamp, inside a transaction already open. Having it already is fine."""
         self.db.execute("INSERT OR IGNORE INTO stamps VALUES (?, ?)", (side, stamp))
+
+    def clothes(self, side: str) -> dict[str, bool]:
+        """The clothes the player at `side` has bought, and whether each is worn."""
+        rows = self.db.execute("SELECT item, worn FROM clothes WHERE side = ?", (side,))
+        return {row["item"]: bool(row["worn"]) for row in rows}
+
+    def buy_clothes(self, side: str, item: str, price: int) -> int:
+        """Buy `item` and wear it: all or nothing. Returns the tintili left."""
+        with self.db:
+            self.db.execute("INSERT INTO clothes (side, item) VALUES (?, ?)", (side, item))
+            self._wear(side, item)
+            return self._add_coins(side, -price)
+
+    def wear(self, side: str, item: str | None) -> None:
+        """Wear `item` and nothing else; None takes everything off."""
+        with self.db:
+            self._wear(side, item)
+
+    def _wear(self, side: str, item: str | None) -> None:
+        """wear, inside a transaction already open."""
+        self.db.execute("UPDATE clothes SET worn = (item IS ?) WHERE side = ?", (item, side))
 
     def season(self) -> int:
         """Which season it is, counted from the first."""

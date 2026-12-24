@@ -5,6 +5,7 @@ import { artPixels, paintBubble, tailHeight, tipInset } from './bubble-art';
 import { CoinTally, changeText } from './coin-tally';
 import { PhotoEditor } from './photo-editor';
 import { PostcardOutbox } from './postcard-outbox';
+import { ShopUI, shopHtml, type Shopper } from './shop-ui';
 import { GalleryPaging } from './gallery-paging';
 import { pinchedWidth, scrollAround } from './card-zoom';
 import { lockedStampArt, postcardArt, stampArt } from './art';
@@ -61,6 +62,8 @@ export class UI {
   private side?: Side;
   private updateCompose?: () => void;
   private ownStamps: Stamp[] = [];
+  private shop?: ShopUI;
+  private shopper?: Shopper;
   private caretCleanup?: () => void;
   private scaleCleanup?: () => void;
   /** Rescale the text side now, not after the next layout, once the card's width is set. */
@@ -529,6 +532,25 @@ export class UI {
     if (earned.join() === this.ownStamps.join()) return;
     this.ownStamps = earned;
     this.updateCompose?.();
+  }
+
+  /** You as the clothes cart sees you, from each state; `fresh` after (re)connecting. */
+  setShopper(shopper: Shopper, fresh: boolean): void {
+    this.shopper = shopper;
+    this.shop?.update(shopper, fresh);
+  }
+
+  /** The clothes cart's screen. */
+  openShop(): void {
+    // Something else may have opened while the server answered.
+    if (this.captured || !this.shopper) return;
+    this.open('shop', shopHtml);
+    this.shop = new ShopUI(this.panel.querySelector<HTMLElement>('.shop')!, this.shopper, message => {
+      if (this.send(message)) return true;
+      this.panel.close();
+      this.toast('Connection lost. Please try again when connected.');
+      return false;
+    });
   }
 
   /**
@@ -1094,6 +1116,8 @@ export class UI {
       this.formError(text);
       return;
     }
+    // A toast would be behind the shop: close it to say why.
+    if (requestId && this.shop?.refused(requestId)) this.panel.close();
     // A refused chat line: the chat takes it back out of the bubble.
     if (requestId) this.chat.fail(requestId);
     this.toast(text);
@@ -1144,6 +1168,7 @@ export class UI {
     this.photo?.dispose();
     this.photo = undefined;
     this.updateCompose = undefined;
+    this.shop = undefined;
   }
 
   private open(kind: string, html: string): void {

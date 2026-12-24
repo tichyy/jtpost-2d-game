@@ -35,6 +35,7 @@ export class WorldScene extends Phaser.Scene {
   private dogMood = new DogMood();
   private rallyPopups?: RallyPopups;
   private yurtFinished = false;
+  private shopOpen = false;
 
   private connection: Connection;
   private ui: UI;
@@ -89,11 +90,13 @@ export class WorldScene extends Phaser.Scene {
     const fresh = message.type === 'welcome';
     this.ui.setCoins(own.coins, fresh);
     this.ui.setStamps(own.stamps);
+    this.ui.setShopper(own, fresh);
     this.showEarned(this.stampFeed.observe(message.players, fresh));
     this.view.recordWorld(message.dog, message.toy, message.duck, fresh);
     this.view.recordYurt(message.yurt, fresh);
     this.yurtFinished = message.yurt.step === yurtSteps;
     this.view.setSeason(message.season, fresh);
+    this.shopOpen = message.shopOpen;
     this.view.setShopOpen(message.shopOpen);
     this.dogMood.observe(message.rally, message.toy, performance.now(), fresh, message.dog);
     for (const event of this.rallyFeed.observe(message.rally, fresh)) {
@@ -238,7 +241,7 @@ export class WorldScene extends Phaser.Scene {
   private action(): Action | null {
     const own = this.own();
     const { x, y } = this.prediction.position;
-    return own ? actionAt(own.side, x, y, own.carrying) : null;
+    return own ? actionAt(own.side, x, y, own.carrying, this.shopOpen) : null;
   }
 
   private atDesk(): boolean {
@@ -252,6 +255,7 @@ export class WorldScene extends Phaser.Scene {
       write: 'Write a postcard',
       deliver: 'Deliver your postcard',
       mailbox: own.unread ? 'Read your mail' : 'Check your mailbox',
+      shop: 'Browse clothes',
       yurt: this.yurtFinished ? 'Check the yurt' : 'Chip in',
     };
     const action = this.action();
