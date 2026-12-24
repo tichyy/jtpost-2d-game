@@ -170,8 +170,8 @@ export type ClientMessage =
   | WriteRequest;
 
 export type Message =
-  | { type: 'welcome'; side: Side; players: Player[]; dog: Dog; toy: Toy; duck: Duck; season: Season; rally: Rally; yurt: Yurt }
-  | { type: 'state'; players: Player[]; dog: Dog; toy: Toy; duck: Duck; season: Season; rally: Rally; yurt: Yurt }
+  | { type: 'welcome'; side: Side; players: Player[]; dog: Dog; toy: Toy; duck: Duck; season: Season; shopOpen: boolean; rally: Rally; yurt: Yurt }
+  | { type: 'state'; players: Player[]; dog: Dog; toy: Toy; duck: Duck; season: Season; shopOpen: boolean; rally: Rally; yurt: Yurt }
   // The names on this home's last postcard, to start the next one with.
   | { type: 'compose'; to: string; from: string }
   | { type: 'written'; requestId?: string }

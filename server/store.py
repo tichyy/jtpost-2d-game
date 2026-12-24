@@ -196,6 +196,10 @@ class Store:
         row = self.db.execute("SELECT value FROM records WHERE name = 'season'").fetchone()
         return row["value"] if row else 0
 
+    def season_changed(self) -> bool:
+        """Whether a player has ever changed the season, also once it is the first again."""
+        return bool(self.db.execute("SELECT 1 FROM records WHERE name = 'season'").fetchone())
+
     def next_season(
         self, side: str, cost: int, seasons: int, stamps: dict[int, int] | None = None
     ) -> tuple[int, int]:

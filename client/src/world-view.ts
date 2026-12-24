@@ -10,6 +10,7 @@ import { SeasonFade, rememberSeason, rememberedSeason } from './season-fade';
 import { WinterChill } from './winter-chill';
 import { DuckView } from './duck-view';
 import { YurtView } from './yurt-view';
+import { ClothesCart } from './clothes-cart';
 import type { Speaker } from './bubble-layout';
 import type { BubbleAnchor, BubbleHole } from './chat-ui';
 import { snapFollowerX, snapToGrid } from './pixel-grid';
@@ -88,6 +89,7 @@ export class WorldView {
   private partner = new PartnerPlayback();
   private duck: DuckView;
   private yurt: YurtView;
+  private clothesCart: ClothesCart;
   private scenery = new Map<Season, Scenery>();
   private seasonFade = new SeasonFade();
   /** The characters' and buildings' art, colder in winter. */
@@ -101,6 +103,7 @@ export class WorldView {
     this.scene = scene;
     this.duck = new DuckView(scene, groundY);
     this.yurt = new YurtView(scene, groundY);
+    this.clothesCart = new ClothesCart(scene, groundY);
   }
 
   preload(onLoadError: () => void): void {
@@ -125,6 +128,7 @@ export class WorldView {
     this.renderSeason();
     this.duck.create();
     this.yurt.create();
+    this.clothesCart.create();
 
     this.scene.anims.create({
       key: 'mail-use', frames: Array.from({ length: 6 }, (_, i) => ({ key: 'sprites', frame: `mail-${i + 1}` })),
@@ -207,6 +211,11 @@ export class WorldView {
   setSeason(season: Season, fresh: boolean): void {
     if (season !== this.seasonFade.current) rememberSeason(season);
     this.seasonFade.set(season, performance.now(), fresh);
+  }
+
+  /** Whether the clothes cart has its shopkeeper, or its closed sign. */
+  setShopOpen(open: boolean): void {
+    this.clothesCart.setOpen(open);
   }
 
   /** Show the season, or the two fading from one to the next. */
@@ -356,6 +365,12 @@ export class WorldView {
 
   renderYurt(delta: number): void {
     this.yurt.render(delta);
+  }
+
+  /** The shopkeeper looks at the closest player: after renderPlayers, from where they are drawn. */
+  renderClothesCart(players: Player[]): void {
+    // Someone away, drawn faded where they left, isn't there to look at.
+    this.clothesCart.lookAt(players.filter(({ connected }) => connected).map(player => this.shownPlayer(player.side).x));
   }
 
   renderDuck(delta: number): void {

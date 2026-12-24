@@ -120,3 +120,17 @@ def test_a_failed_write_changes_neither_season_nor_tintili(game, store, monkeypa
     assert store.season() == 0 and store.coins("left") == SEASON_COST
     assert game.snapshot()["season"] == "autumn"
     assert coins(game) == SEASON_COST
+
+
+def test_the_clothes_cart_opens_with_the_first_change_for_good(game, store):
+    assert game.snapshot()["shopOpen"] is False
+    # The duck goes, but the season stays: still closed.
+    scare(game)
+    assert game.snapshot()["shopOpen"] is False
+    game.pay("right", SEASON_COST * len(SEASONS))
+    # All the way round to autumn again, and after a restart in each season.
+    for _ in SEASONS:
+        scare(game, "right")
+        assert game.snapshot()["shopOpen"] is True
+        assert Game(store).snapshot()["shopOpen"] is True
+    assert game.snapshot()["season"] == "autumn"

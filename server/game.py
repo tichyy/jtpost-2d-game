@@ -229,6 +229,8 @@ class Game:
         self.coins = {side: store.coins(side) for side in SIDES}
         self.stamps = {side: store.stamps(side) for side in SIDES}
         self.season = store.season() % len(SEASONS)
+        # The clothes cart opens the first time a player changes the season, for good.
+        self.shop_open = store.season_changed()
         self.yurt = Yurt(*store.yurt())
         self.world_credit = 0.0
         self.mail = {side: store.summary(side) for side in SIDES}
@@ -266,6 +268,7 @@ class Game:
             "toy": self.toy.snapshot(),
             "duck": self.duck.snapshot(),
             "season": SEASONS[self.season],
+            "shopOpen": self.shop_open,
             "rally": self.rally.snapshot(),
             "yurt": self.yurt.snapshot(self.coins),
         }
@@ -738,6 +741,7 @@ class Game:
             self.season, self.coins[side] = self.store.next_season(
                 side, SEASON_COST, len(SEASONS), SEASON_STAMPS
             )
+            self.shop_open = True
             self.stamps[side] = self.store.stamps(side)
 
     def draft(self, side: str, message: dict, _token: str | None) -> None:

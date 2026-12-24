@@ -94,6 +94,7 @@ export class WorldScene extends Phaser.Scene {
     this.view.recordYurt(message.yurt, fresh);
     this.yurtFinished = message.yurt.step === yurtSteps;
     this.view.setSeason(message.season, fresh);
+    this.view.setShopOpen(message.shopOpen);
     this.dogMood.observe(message.rally, message.toy, performance.now(), fresh, message.dog);
     for (const event of this.rallyFeed.observe(message.rally, fresh)) {
       // A catch shows at the toy as this screen draws it; an ending where it came down.
@@ -215,6 +216,7 @@ export class WorldScene extends Phaser.Scene {
     this.view.followPlayer(pose.x);
     this.view.renderDuck(delta);
     this.view.renderYurt(delta);
+    this.view.renderClothesCart(this.players);
     this.view.renderSeason();
     this.updateHand(delta);
     this.rallyPopups?.render(point => this.view.toyOnPage(point, popupLift));

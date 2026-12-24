@@ -51,6 +51,12 @@ def sources() -> dict[str, Path]:
         frames[f"yurt-{frame}"] = ASSETS / f"buildings/yurt-build/yurt_build_{frame}.png"
     for frame in range(1, 7):
         frames[f"yurt-upgrade-{frame}"] = ASSETS / f"buildings/yurt-upgrade/yurt_upgrade_{frame}.png"
+    # The clothes cart in two halves, with its closed sign or its shopkeeper (standing,
+    # breathing in and blinking) drawn between them.
+    for part in ("back", "closed", "front"):
+        frames[f"clothes-cart-{part}"] = ASSETS / f"buildings/clothes-cart/cart_{part}.png"
+    for frame in range(1, 4):
+        frames[f"keeper-{frame}"] = ASSETS / f"buildings/clothes-cart/keeper{frame}.png"
     for frame in range(1, 7):
         frames[f"mail-{frame}"] = ASSETS / f"mailbox/mailbox-close-anim0{frame}.png"
     return frames
