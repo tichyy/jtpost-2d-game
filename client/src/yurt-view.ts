@@ -11,7 +11,7 @@ const effectOrigin = { x: 0.5, y: 100 / 104 };
 // How tall the yurt is after each step, in art pixels; from the last of these on, its
 // full height. The price shows just over it, behind the players: this many
 // world units, and more while it is lower than they are, or they would hide the price.
-const heights = [20, 11, 19, 29, 43, 74];
+const heights = [21, 12, 20, 30, 44, 75];
 const askGap = 6;
 const lowAskGap = 16;
 const playerHeight = 68;
