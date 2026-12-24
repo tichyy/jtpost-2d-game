@@ -183,7 +183,8 @@ def test_the_dog_jumps_twice_at_the_last_step_only(game):
 
     for side in SIDES:
         game.pay(side, sum(PRICES))
-    wait(game, 12)  # The dog has come along and settled.
+    # Long enough for the dog to come along from the left desk and settle.
+    wait(game, (MIDDLE - game.dog.x) / WORLD["speed"] + 3)
     for _ in PRICES[:-1]:
         build(game)
     assert jumps(3) == 0

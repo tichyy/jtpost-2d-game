@@ -1,8 +1,8 @@
 {
-  "width": 3360,
+  "width": 4650,
   "viewWidth": 960,
   "minX": 18,
-  "maxX": 3342,
+  "maxX": 4632,
   "speed": 140,
   "jumpSpeed": 440,
   "jumpBoost": 0.05,
@@ -26,13 +26,14 @@
     "spinPerSpeed": 0.043333333333333335,
     "minSpin": 8
   },
-  "desks": { "left": 183, "right": 3177 },
-  "mailboxes": { "left": 272, "right": 3088 },
-  "yurt": { "x": 1680, "reach": 100 },
-  "clothesCart": { "x": 942 },
+  "desks": { "left": 183, "right": 4467 },
+  "mailboxes": { "left": 272, "right": 4378 },
+  "yurt": { "x": 2325, "reach": 100 },
+  "clothesCart": { "x": 1240 },
   "trees": [
-    { "x": 720, "frame": "small", "perch": -207 },
-    { "x": 1300, "frame": "large", "perch": -285 },
-    { "x": 2640, "frame": "small", "perch": -207 }
+    { "x": 760, "frame": "small", "perch": -207 },
+    { "x": 1760, "frame": "large", "perch": -285 },
+    { "x": 2900, "frame": "small", "perch": -207 },
+    { "x": 3650, "frame": "small", "perch": -207 }
   ]
 }
